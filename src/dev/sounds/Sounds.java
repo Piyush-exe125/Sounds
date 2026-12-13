@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.LongAdder;
 
 @Component
 public class Sounds implements AudioSourceManager {
+    final FastLookup fast=new FastLookup();
     volatile AudioPlayerManager manager;
     final LongAdder formatErrors=new LongAdder();
     final LongAdder retries=new LongAdder(), loginFailures=new LongAdder(), playbackErrors=new LongAdder();
@@ -27,7 +28,7 @@ public class Sounds implements AudioSourceManager {
         if(login||consecutive.merge(name,1,Integer::sum)>=2){
             until.put(name,System.currentTimeMillis()+90000);
             consecutive.remove(name);
-            cache.clear();
+            cache.clear();fast.clear();
             Alerts.notifyCooldown(name,login);
         }
     }
@@ -53,6 +54,9 @@ public class Sounds implements AudioSourceManager {
         return false;
     }
     AudioItem lookup(AudioPlayerManager m,String prefix,String q){
+        return fast.cached(prefix+":"+q,()->fetch(m,prefix,q));
+    }
+    private AudioItem fetch(AudioPlayerManager m,String prefix,String q){
         String engine=engines.get(prefix);
         for(var src:m.getSourceManagers()){
             if(Thread.currentThread().isInterrupted())return null;
@@ -83,9 +87,9 @@ public class Sounds implements AudioSourceManager {
         String title=wanted.title.replaceAll("(?i)\\s*[(\\[](official|lyrics|audio|video)[^)\\]]*[)\\]]","").strip();
         if(words(title).isEmpty())return null;
         String query=title+" "+wanted.author.replaceAll("(?i) - topic$","");
-        for(String prefix:recovery){
+        var order=recovery.stream().filter(p->!tried.contains(engines.get(p))&&!cooling(engines.get(p))).toList();
+        return fast.first(order,180,prefix->{
             String engine=engines.get(prefix);
-            if(tried.contains(engine)||cooling(engine)||Thread.currentThread().isInterrupted())continue;
             var item=lookup(manager,prefix,query);
             if(item==null&&!query.equals(title)&&!Thread.currentThread().isInterrupted())item=lookup(manager,prefix,title);
             InternalAudioTrack best=null; int high=59;
@@ -98,23 +102,21 @@ public class Sounds implements AudioSourceManager {
                 int points=score(query,i.title,i.author,wanted.length/1000,i.length);
                 if(points>high){best=t;high=points;}
             }
-            if(best!=null)return best;
-        }
-        return null;
+            return best;
+        },t->1,1);
     }
     AudioItem routed(AudioPlayerManager m,String prefix,String query){
         if(query.isBlank()||query.length()>500)return AudioReference.NO_TRACK;
         String engine=engines.getOrDefault(prefix,prefix);
         boolean paused=cooling(engine);
-        var item=paused?null:lookup(m,prefix,query);
-        if(item==null&&engines.containsKey(prefix)){
-            for(String alt:recovery){
-                if(engines.get(alt).equals(engines.get(prefix))||cooling(engines.get(alt)))continue;
-                item=lookup(m,alt,query);
-                if(item!=null)break;
-            }
+        var order=new LinkedHashSet<String>();
+        if(!paused)order.add(prefix);
+        if(engines.containsKey(prefix)){
+            for(String alt:recovery)
+                if(!engines.get(alt).equals(engine)&&!cooling(engines.get(alt)))order.add(alt);
         }
-        if(item==null&&paused)item=lookup(m,prefix,query);
+        if(paused)order.add(prefix);
+        var item=fast.first(List.copyOf(order),650,p->lookup(m,p,query),t->1,1);
         return item==null?AudioReference.NO_TRACK:wrapResult(item);
     }
     final Routes routes=new Routes();
@@ -177,7 +179,8 @@ public class Sounds implements AudioSourceManager {
             for(var src:m.getSourceManagers()){
                 if(src!=this&&"youtube".equals(src.getSourceName())){
                     redirects.increment();
-                    var item=src.loadItem(m,ref);
+                    var item=ref.identifier.contains("list=RD")&&ref.identifier.length()<512
+                        ?fast.cached(ref.identifier,()->src.loadItem(m,ref)):src.loadItem(m,ref);
                     return item==null?AudioReference.NO_TRACK:wrapResult(item);
                 }
             }
@@ -211,27 +214,18 @@ public class Sounds implements AudioSourceManager {
         String q=fields[0].strip();
         if(words(q).isEmpty())return AudioReference.NO_TRACK;
         long seconds=fields.length==2&&fields[1].matches("[0-9]{1,5}")?Long.parseLong(fields[1]):0;
-        AudioTrack best=null; int high=49;
-        for(String p:providers){
-            if(cooling(engines.getOrDefault(p,p)))continue;
-            for(AudioSourceManager src:m.getSourceManagers()){
-                if(src instanceof Sounds)continue;
-                try{
-                    AudioItem item=src.loadItem(m,new AudioReference(p+":"+q,null));
-                    List<AudioTrack> tracks=item instanceof AudioPlaylist pl?pl.getTracks():
-                        item instanceof AudioTrack tr?List.of(tr):List.of();
-                    for(AudioTrack tr:tracks.stream().limit(15).toList()){
-                        var info=tr.getInfo();
-                        int value=score(q,info.title,info.author,seconds,tr.getDuration());
-                        if(value>high){high=value;best=tr;}
-                    }
-                }catch(Exception ex){
-                    if(Thread.currentThread().isInterrupted())return AudioReference.NO_TRACK;
-                    failures.increment();
-                }
+        record Match(AudioTrack track,int rank){}
+        var order=providers.stream().filter(p->!cooling(engines.getOrDefault(p,p))).toList();
+        Match match=fast.first(order,300,p->{
+            Match top=null;
+            for(var tr:tracks(lookup(m,p,q)).stream().limit(15).toList()){
+                var info=tr.getInfo();
+                int value=score(q,info.title,info.author,seconds,tr.getDuration());
+                if(value>=50&&(top==null||value>top.rank()))top=new Match(tr,value);
             }
-            if(high>=90)break;
-        }
+            return top;
+        },Match::rank,90);
+        AudioTrack best=match==null?null:match.track();
         if(best==null){misses.increment();return AudioReference.NO_TRACK;}
         best=protect(best);
         cache.put(raw,new Entry(System.nanoTime()+120_000_000_000L,best.makeClone()));
@@ -253,5 +247,5 @@ public class Sounds implements AudioSourceManager {
         }
         return null;
     }
-    public void shutdown(){cache.clear();}
+    public void shutdown(){cache.clear();fast.close();}
 }

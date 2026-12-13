@@ -17,8 +17,13 @@ public class Api {
  public Api(Sounds core){this.core=core;}
  @GetMapping("/status")
  public Object status(){
-   return Map.of("version","0.3.1","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
+   return Map.of("version","0.3.2","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
      "misses",core.misses.sum(),"cacheHits",core.hits.sum(),"sourceErrors",core.failures.sum());
+ }
+ @GetMapping("/speed")
+ public Object speed(){
+   return Map.of("providerCacheHits",core.fast.hits.sum(),"parallelBackups",core.fast.backups.sum(),
+     "timeouts",core.fast.timeouts.sum(),"saturated",core.fast.busy.sum());
  }
  @GetMapping("/health")
  public Object health(){return core.health();}
@@ -39,7 +44,7 @@ public class Api {
    if(!slots.tryAcquire())throw new java.io.IOException();
    try{
      HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(6))
-       .header("User-Agent","Sounds/0.3.1 Lavalink plugin").build();
+       .header("User-Agent","Sounds/0.3.2 Lavalink plugin").build();
      var response=http.send(request,HttpResponse.BodyHandlers.ofByteArray());
      if(response.statusCode()==404)return json.nullNode();
      if(response.statusCode()!=200||response.body().length>2000000)throw new java.io.IOException();

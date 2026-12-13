@@ -26,7 +26,7 @@ public class Check {
           default -> null;
        });
    AudioSourceManager source=(AudioSourceManager)Proxy.newProxyInstance(Check.class.getClassLoader(),new Class[]{AudioSourceManager.class},
-       (obj,method,params)->((AudioReference)params[1]).identifier.startsWith("ytsearch:")?track:null);
+       (obj,method,params)->method.getName().equals("getSourceName")?"youtube":((AudioReference)params[1]).identifier.startsWith("ytsearch:")?track:null);
    AudioPlayerManager mgr=(AudioPlayerManager)Proxy.newProxyInstance(Check.class.getClassLoader(),new Class[]{AudioPlayerManager.class},
        (obj,method,params)->List.of(core,source));
    var req=new AudioReference("sounds:Kesariya Arijit|240",null);

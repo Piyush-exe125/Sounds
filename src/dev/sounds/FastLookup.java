@@ -1,0 +1,101 @@
+package dev.sounds;
+
+import com.sedmelluq.discord.lavaplayer.track.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.LongAdder;
+import java.util.function.*;
+import static java.util.concurrent.TimeUnit.*;
+
+final class FastLookup {
+    private final ThreadPoolExecutor workers=new ThreadPoolExecutor(8,8,30,SECONDS,
+        new ArrayBlockingQueue<>(32),job->{
+            Thread thread=new Thread(job,"sounds-provider");
+            thread.setDaemon(true);
+            return thread;
+        });
+    private final ThreadLocal<Boolean> inside=new ThreadLocal<>();
+    final LongAdder backups=new LongAdder(),timeouts=new LongAdder(),busy=new LongAdder(),hits=new LongAdder();
+    private record Entry(long expires,AudioItem value){}
+    private final Map<String,Entry> cache=Collections.synchronizedMap(new LinkedHashMap<>(){
+        private static final long serialVersionUID=1L;
+        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>192;}
+    });
+    FastLookup(){workers.allowCoreThreadTimeOut(true);}
+    private static AudioItem copy(AudioItem value){
+        if(value instanceof AudioTrack t)return t.makeClone();
+        var list=(AudioPlaylist)value;
+        AudioTrack selected=null;
+        var result=new ArrayList<AudioTrack>();
+        for(var track:list.getTracks()){
+            var clone=track.makeClone();
+            if(track==list.getSelectedTrack())selected=clone;
+            result.add(clone);
+        }
+        return new BasicAudioPlaylist(list.getName(),result,selected,list.isSearchResult());
+    }
+    AudioItem cached(String key,Supplier<AudioItem> loader){
+        var saved=cache.get(key);
+        if(saved!=null&&saved.expires>System.nanoTime()){
+            try{var value=copy(saved.value);hits.increment();return value;}
+            catch(RuntimeException e){cache.remove(key);}
+        }
+        var item=loader.get();
+        var tracks=Sounds.tracks(item);
+        if(!tracks.isEmpty()&&tracks.size()<=30&&tracks.stream().noneMatch(t->t.getInfo().isStream)){
+            try{cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(45),copy(item)));}
+            catch(RuntimeException ignored){/* Some third-party tracks do not implement cloning. */}
+        }
+        return item;
+    }
+    // Delay secondary work until the preferred provider is slow or returns no strong result.
+    <T> T first(List<String> order,int grace,Function<String,T> task,ToIntFunction<T> score,int target){
+        if(order.isEmpty()||Thread.currentThread().isInterrupted())return null;
+        if(Boolean.TRUE.equals(inside.get()))return null;
+        var queue=new ExecutorCompletionService<T>(workers);
+        var pending=new ArrayList<Future<T>>();
+        long end=System.nanoTime()+MILLISECONDS.toNanos(4500),next=0;
+        int index=0,active=0,high=Integer.MIN_VALUE;
+        T best=null;
+        try{
+            while(index<order.size()||active>0){
+                long now=System.nanoTime();
+                if(now>=end){timeouts.increment();break;}
+                if(index<order.size()&&(active==0||now>=next)){
+                    String provider=order.get(index++);
+                    try{
+                        pending.add(queue.submit(()->{
+                            inside.set(true);
+                            try{return task.apply(provider);}finally{inside.remove();}
+                        }));
+                        if(active>0)backups.increment();
+                        active++;
+                        next=now+MILLISECONDS.toNanos(grace);
+                    }catch(RejectedExecutionException e){busy.increment();}
+                    continue;
+                }
+                long until=index<order.size()?Math.min(end,next):end;
+                var done=queue.poll(until-now,NANOSECONDS);
+                if(done==null)continue;
+                active--;
+                try{
+                    T value=done.get();
+                    if(value!=null){
+                        int rank=score.applyAsInt(value);
+                        if(rank>=target)return value;
+                        if(rank>high){best=value;high=rank;}
+                    }
+                }catch(ExecutionException e){
+                    if(e.getCause() instanceof Error error)throw error;
+                }
+            }
+            return best;
+        }catch(InterruptedException e){
+            Thread.currentThread().interrupt();return null;
+        }finally{
+            for(var f:pending)if(!f.isDone())f.cancel(true);
+        }
+    }
+    void clear(){cache.clear();}
+    void close(){workers.shutdownNow();clear();}
+}

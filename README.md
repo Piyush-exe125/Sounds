@@ -1,8 +1,8 @@
-# Sounds 0.3.1 · Lavalink AIO
+# Sounds 0.3.2 · Lavalink AIO
 
 One plugin JAR for Lavalink 4.1.1. Tested on Java 21. Remove the old 0.2.0 file before starting the new node.
 
-[Download Sounds-0.3.1.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.3.1.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.3.2.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.3.2.jar) · [Configuration](application.example.yml)
 
 ## Automatic downloads
 
@@ -11,7 +11,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.3.1.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.3.2.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -28,7 +28,15 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## Playback recovery in 0.3.1
+## Faster startup in 0.3.2
+
+Direct music searches give the requested provider 650 ms before starting a backup lookup. Smart searches give it 300 ms, and startup recovery starts the next eligible lookup after 180 ms. A backup may return before the preferred provider. Queries can reach additional providers and use more requests. The worker pool is limited to eight threads with 32 queued tasks. Each lookup race waits at most 4.5 seconds. This bound excludes the provider playback call itself, URL resolution and catalog pre-processing.
+
+Provider search results and small public YouTube Mix results are cached for 45 seconds. Each request gets fresh track clones. GET /v4/sounds/speed shows providerCacheHits, parallelBackups, timeouts and saturated counts. The older two-minute smart result cache still applies.
+
+Run CheckSpeed with LavaPlayer on the build classpath for simulated slow search, repeat query and first-frame recovery measurements. Network latency and Discord audio are not simulated end to end.
+
+## Playback recovery
 
 Use the new configuration. Under lavalink.server.sources set youtube and soundcloud to false. Under plugins.sounds set managedSoundcloud to true. This registers SoundCloud after Sounds so direct scsearch requests can recover. Leave plugins.youtube.enabled true. Re-search queued songs after upgrading because existing encoded tracks keep their former handler.
 

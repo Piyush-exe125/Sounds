@@ -12,5 +12,6 @@ else
  javac --release 17 -proc:none -cp "$tmp/lib/*" -d "$tmp/out" src/dev/sounds/*.java
 fi
 SOUNDS_RECOVERY=gnsearch,scsearch,ytmsearch SOUNDS_PROVIDERS=scsearch,ytsearch java -cp "$tmp/out:$tmp/lib/*" dev.sounds.Check
+SOUNDS_RECOVERY=gnsearch,scsearch,ytmsearch java -cp "$tmp/out:$tmp/lib/*" dev.sounds.CheckSpeed
 rm "$tmp/out/dev/sounds/Check"*.class
 python3 pack.py "$tmp/out"
