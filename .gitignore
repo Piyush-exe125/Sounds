@@ -1,0 +1,8 @@
+/node/
+.env*
+application.yml
+*.log
+sounds-status.html
+__pycache__/
+*.class
+/plugins/
