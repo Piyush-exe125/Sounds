@@ -9,17 +9,30 @@ lavalink:
     - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.3.0}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
+    - dependency: "com.github.Devoxin:LavaDSPX-Plugin:0.0.5"
+      repository: "https://jitpack.io"
+      snapshot: false
   server:
     bufferDurationMs: 600
+    frameBufferDurationMs: 10000
+    gc-warnings: true
+    opusEncodingQuality: 10
+    playerUpdateInterval: 5
+    resamplingQuality: HIGH
+    soundcloudSearchEnabled: true
+    trackStuckThresholdMs: 15000
+    useSeekGhosting: true
+    youtubePlaylistLoadLimit: 6
+    youtubeSearchEnabled: true
     password: "${LAVALINK_SERVER_PASSWORD}"
     sources:
       youtube: false
-      soundcloud: false
+      soundcloud: false  # Registered by Sounds for playback recovery.
       bandcamp: true
       vimeo: true
-      twitch: false
-      http: false
-      local: false
+      twitch: true
+      http: true
+      local: true
     filters:
       volume: true
       equalizer: true
@@ -28,6 +41,7 @@ lavalink:
       tremolo: true
       vibrato: true
       distortion: true
+      echo: true
       rotation: true
       channelMix: true
       lowPass: true
@@ -65,9 +79,25 @@ plugins:
       - "ytsearch:%QUERY%"
       - "scsearch:%QUERY%"
 
+metrics:
+  prometheus:
+    enabled: ${PROMETHEUS_ENABLED:false}
+    endpoint: /metrics
+
 logging:
+  file:
+    path: ./logs/
   level:
     root: INFO
     lavalink: INFO
+  logback:
+    rollingpolicy:
+      max-file-size: 1GB
+      max-history: 30
   request:
-    enabled: false
+    enabled: true
+    includeClientInfo: true
+    includeHeaders: false
+    includePayload: false
+    includeQueryString: true
+    maxPayloadLength: 10000
