@@ -7,6 +7,7 @@ import java.net.URI;
 import java.util.*;
 
 final class Mirror extends DelegatedAudioTrack {
+    static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(Mirror.class);
     static final String CODEC="sounds-mirror-v1";
     static final Set<String> CATALOGS=Set.of("spotify","amazonmusic","applemusic");
     final Sounds core;
@@ -30,11 +31,18 @@ final class Mirror extends DelegatedAudioTrack {
         }catch(IllegalArgumentException ignored){}
         return "";
     }
+    static String clean(String title){
+        String text=title.replaceAll("(?i)\\s*[(\\[](from |official|lyrics|audio|video)[^)\\]]*[)\\]]","").strip();
+        return text;
+    }
+    static String query(AudioTrackInfo info){
+        return (clean(info.title)+" "+Objects.toString(info.author,"").split("[,&]",-1)[0]).strip();
+    }
     static int rank(AudioTrackInfo want,AudioTrackInfo got){
         if(got.isStream||got.title==null||got.title.isBlank())return -1;
         if(want.length>0&&got.length>0&&Math.abs(want.length-got.length)>15000)return -1;
         if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
-        String title=want.title.replaceAll("(?i)\\s*[(\\[]from [^)\\]]*[)\\]]","").strip();
+        String title=clean(want.title);
         if(Sounds.words(title).isEmpty()||Sounds.score(title,got.title,"",0,0)<60)return -1;
         String artist=Objects.toString(want.author,"");
         var artists=Sounds.words(artist);
@@ -64,14 +72,15 @@ final class Mirror extends DelegatedAudioTrack {
     InternalAudioTrack resolve(){
         var info=getInfo();
         if(!core.cooling("youtube")){
-            String query=(info.title+" "+Objects.toString(info.author,"")).strip();
+            String query=query(info);
             var options=new ArrayList<>(List.of("ytsearch","ytmsearch"));
+            if(!query.equals(clean(info.title)))options.add("short");
             if(info.isrc!=null&&info.isrc.matches("[A-Za-z]{2}[A-Za-z0-9]{3}[0-9]{7}"))options.add("isrc");
-            Pick p=core.fast.first(options,350,key->key.equals("isrc")?find("ytsearch",info.isrc):find(key,query),Pick::score,90);
+            Pick p=core.fast.first(options,350,key->key.equals("isrc")?find("ytsearch",info.isrc):key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90);
             if(p!=null){core.youtubeMatches.increment();return p.track();}
         }
         if(Thread.currentThread().isInterrupted())return null;
-        var alternate=core.alternative(info,Set.of("youtube"));
+        var alternate=core.alternative(info,Set.of("youtube"),true);
         if(alternate!=null&&rank(info,alternate.getInfo())>=60){core.catalogFallbacks.increment();return alternate;}
         core.catalogMisses.increment();
         return null;
@@ -80,8 +89,12 @@ final class Mirror extends DelegatedAudioTrack {
         var selected=resolve();
         if(Thread.currentThread().isInterrupted())throw new InterruptedException();
         if(selected==null)throw new IOException("No matching playable recording for "+catalog+" track");
-        var player=new Recovery(core,selected);
+        log.info("Mirror {} {} matched {} {}",catalog,getIdentifier(),selected.getSourceManager().getSourceName(),selected.getIdentifier());
+        var player=new Recovery(core,selected,getInfo());
         player.setUserData(getUserData());
+        java.util.concurrent.CompletableFuture.delayedExecutor(5,java.util.concurrent.TimeUnit.SECONDS)
+            .execute(()->log.info("Mirror output catalog={} frames={} positionMs={}",catalog,
+                executor.getAudioBuffer().hasReceivedFrames(),executor.getPosition()));
         processDelegate(player,executor);
     }
 }

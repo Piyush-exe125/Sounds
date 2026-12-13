@@ -10,13 +10,16 @@ final class Recovery extends DelegatedAudioTrack {
     final Sounds core;
     final InternalAudioTrack primary;
 
-    Recovery(Sounds core, InternalAudioTrack primary) {
+    private final AudioTrackInfo originalInfo;
+    Recovery(Sounds core, InternalAudioTrack primary) {this(core,primary,null);}
+    Recovery(Sounds core, InternalAudioTrack primary,AudioTrackInfo originalInfo) {
         super(primary.getInfo());
+        this.originalInfo=originalInfo;
         this.core=core;
         this.primary=primary;
     }
     public AudioSourceManager getSourceManager(){return core;}
-    protected AudioTrack makeShallowClone(){return new Recovery(core,(InternalAudioTrack)primary.makeClone());}
+    protected AudioTrack makeShallowClone(){return new Recovery(core,(InternalAudioTrack)primary.makeClone(),originalInfo);}
 
     static boolean cancelled(Throwable failure) {
         if(Thread.currentThread().isInterrupted())return true;
@@ -36,6 +39,8 @@ final class Recovery extends DelegatedAudioTrack {
             public void play(InternalAudioTrack track)throws Exception {
                 track.setUserData(getUserData());
                 processDelegate(track,executor);
+                if(!started()&&!Thread.currentThread().isInterrupted()&&executor.getState()!=AudioTrackState.STOPPING)
+                    throw new java.io.IOException("Provider ended before the first audio frame");
             }
         });
     }
@@ -64,7 +69,7 @@ final class Recovery extends DelegatedAudioTrack {
                 }
             }
             if(n==2)break;
-            var next=core.alternative(getInfo(),tried);
+            var next=originalInfo==null?core.alternative(getInfo(),tried):core.alternative(originalInfo,tried,true);
             if(next==null){
                 // Always try the requested track if no replacement was available during cooldown.
                 if(original==null){attempt.play(primary);core.success(first);return;}

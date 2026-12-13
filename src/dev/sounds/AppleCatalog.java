@@ -54,8 +54,17 @@ final class AppleCatalog {
         if(path==null||!slots.tryAcquire())return null;
         try{
             var req=HttpRequest.newBuilder(URI.create("https://itunes.apple.com/"+path)).timeout(Duration.ofSeconds(4)).build();
-            var resp=client.send(req,HttpResponse.BodyHandlers.ofString());
-            return resp.statusCode()==200?parse(core,path,resp.body()):null;
+            for(int attempt=0;attempt<2;attempt++){
+                try{
+                    var resp=client.send(req,HttpResponse.BodyHandlers.ofString());
+                    if(resp.statusCode()==200){
+                        var item=parse(core,path,resp.body());
+                        if(item!=null||!path.startsWith("lookup?"))return item;
+                    }else if(resp.statusCode()<500)return null;
+                }catch(java.io.IOException failure){if(attempt==1)throw failure;}
+                if(attempt==0)Thread.sleep(150);
+            }
+            return null;
         }catch(InterruptedException e){Thread.currentThread().interrupt();return null;}
         catch(Exception e){core.failures.increment();return null;}
         finally{slots.release();}

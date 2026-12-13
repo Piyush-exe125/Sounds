@@ -62,6 +62,13 @@ final class CheckMirror {
                 throw new AssertionError("Text fallback");
             if(Mirror.rank(new AudioTrackInfo("Kesariya (From Brahmastra)","Pritam, Arijit Singh & Amitabh",268165,"id",false,null),
                 new AudioTrackInfo("Kesariya","Arijit Singh - Topic",268000,"yt",false,null))<90)throw new AssertionError();
+            var key=AmazonCatalog.key("https://music.amazon.in/tracks/B000000001?musicTerritory=IN");
+            String html="<input class=trackAsin value=B000000001><input id=ALBUM_TITLE value=Movie>"+
+                "<span class=trackTitle>Movie - Song</span><span class=trackArtist>Singer</span>";
+            if(!AmazonCatalog.parse(key,html).title.equals("Song")||
+                AmazonCatalog.parse(key,html.replace("B000000001","B000000002"))!=null||
+                !Mirror.query(new AudioTrackInfo("Mashooqa (From Cocktail 2)","Pritam, Singer",230070,"id",false,null))
+                 .equals("Mashooqa Pritam"))throw new AssertionError("Catalog metadata");
             System.out.println("3 catalogs, aliases, lazy albums, URL parsing, codec, YouTube-first and alternate frame passed");
         }finally{m.shutdown();}
     }

@@ -91,6 +91,14 @@ public class Sounds implements AudioSourceManager {
         return null;
     }
     AudioItem catalogUrl(AudioPlayerManager m,String catalog,AudioReference ref){
+        if("amazonmusic".equals(catalog)){
+            var key=AmazonCatalog.key(ref.identifier);
+            if(key!=null){
+                var item=fast.cached("amazon:"+key.host()+":"+key.id(),()->AmazonCatalog.load(this,key));
+                if(item!=null)return item;
+                Mirror.log.warn("Amazon track metadata missing for {}",key.id());
+            }
+        }
         for(var src:m.getSourceManagers()){
             if(!catalog.equals(src.getSourceName()))continue;
             try{
@@ -111,9 +119,12 @@ public class Sounds implements AudioSourceManager {
         return AudioReference.NO_TRACK;
     }
     InternalAudioTrack alternative(AudioTrackInfo wanted,Set<String> tried){
-        String title=wanted.title.replaceAll("(?i)\\s*[(\\[](official|lyrics|audio|video)[^)\\]]*[)\\]]","").strip();
+        return alternative(wanted,tried,false);
+    }
+    InternalAudioTrack alternative(AudioTrackInfo wanted,Set<String> tried,boolean mirror){
+        String title=mirror?Mirror.clean(wanted.title):wanted.title.replaceAll("(?i)\\s*[(\\[](official|lyrics|audio|video)[^)\\]]*[)\\]]","").strip();
         if(words(title).isEmpty())return null;
-        String query=title+" "+wanted.author.replaceAll("(?i) - topic$","");
+        String query=mirror?Mirror.query(wanted):title+" "+wanted.author.replaceAll("(?i) - topic$","");
         var order=recovery.stream().filter(p->!tried.contains(engines.get(p))&&!cooling(engines.get(p))).toList();
         return fast.first(order,180,prefix->{
             String engine=engines.get(prefix);
@@ -126,7 +137,7 @@ public class Sounds implements AudioSourceManager {
                 var i=t.getInfo();
                 if(wanted.length>0&&i.length>0&&Math.abs(wanted.length-i.length)>15000)continue;
                 if(score(title,i.title,"",0,0)<60)continue;
-                int points=score(query,i.title,i.author,wanted.length/1000,i.length);
+                int points=mirror?Mirror.rank(wanted,i):score(query,i.title,i.author,wanted.length/1000,i.length);
                 if(points>high){best=t;high=points;}
             }
             return best;

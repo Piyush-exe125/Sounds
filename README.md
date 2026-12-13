@@ -1,8 +1,12 @@
-# Sounds 0.4.0 · Lavalink AIO
+# Sounds 0.4.1 · Lavalink AIO
 
 One plugin JAR for Lavalink 4.1.1. Tested on Java 21. Remove the old 0.2.0 file before starting the new node.
 
-[Download Sounds-0.4.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.4.0.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.4.1.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.4.1.jar) · [Configuration](application.example.yml)
+
+## Playback diagnostics
+
+Amazon Music track links now use public embed metadata. Duration can appear as zero when the page omits it. Apple and Amazon tracks use shorter searches for multi-artist releases. The Mirror output log samples audio frames five seconds after matching. This checks Lavalink output only. Discord voice delivery depends on the bot and voice connection.
 
 ## Automatic downloads
 
@@ -11,7 +15,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.4.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.4.1.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -28,7 +32,7 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 0.4.0
+## YouTube mirrors in 0.4.1
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 
