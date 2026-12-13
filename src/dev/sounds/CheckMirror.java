@@ -29,7 +29,7 @@ final class CheckMirror {
         try{
             new Bind(core).configure(m);
             m.registerSourceManager(core);
-            for(String name:List.of("spotify","amazonmusic","applemusic","gaana"))m.registerSourceManager(new Provider(name));
+            for(String name:List.of("spotify","amazonmusic","applemusic","gaana","soundcloud"))m.registerSourceManager(new Provider(name));
             m.registerSourceManager(yt);
             for(String p:List.of("spsearch:","amsearch:","azsearch:","sounds:sp:","sounds:apple:","sounds:amazon:")){
                 var list=(AudioPlaylist)m.loadItemSync(p+"Khat");
@@ -57,6 +57,13 @@ final class CheckMirror {
             if(frame==null||!yt.requests.get(0).equals("ytsearch:Khat Singer")||core.youtubeMatches.sum()!=1||
                 core.retries.sum()!=1)throw new AssertionError("YouTube-first recovery failed");
             player.destroy();
+            for(String engine:List.of("gaana","soundcloud","youtube")){
+                core.until.clear();
+                for(String other:List.of("gaana","soundcloud","youtube"))
+                    if(!other.equals(engine))core.until.put(other,Long.MAX_VALUE);
+                var pick=decoded.resolve();
+                if(pick==null||!engine.equals(pick.getSourceManager().getSourceName()))throw new AssertionError(engine);
+            }
             core.until.clear();
             if(!(m.loadItemSync("spsearch:Missing") instanceof AudioPlaylist)||core.textFallbacks.sum()!=1)
                 throw new AssertionError("Text fallback");

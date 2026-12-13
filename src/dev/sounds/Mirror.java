@@ -63,21 +63,28 @@ final class Mirror extends DelegatedAudioTrack {
         var results=core.lookup(core.manager,prefix,q);
         for(var track:Sounds.tracks(results).stream().limit(12).toList()){
             if(!(track instanceof InternalAudioTrack t)||t instanceof Recovery||t instanceof Mirror||
-                t.getSourceManager()==null||!"youtube".equals(t.getSourceManager().getSourceName()))continue;
+                t.getSourceManager()==null||!Sounds.engines.get(prefix).equals(t.getSourceManager().getSourceName()))continue;
             int value=rank(getInfo(),t.getInfo());
             if(value>=60&&(best==null||value>best.score()))best=new Pick(t,value);
         }
         return best;
     }
+    static final List<String> ORDER=List.of("ytsearch","ytmsearch","gnsearch","scsearch");
     InternalAudioTrack resolve(){
         var info=getInfo();
-        if(!core.cooling("youtube")){
-            String query=query(info);
-            var options=new ArrayList<>(List.of("ytsearch","ytmsearch"));
+        String query=query(info);
+        var options=new ArrayList<String>();
+        for(String prefix:ORDER)if(!core.cooling(Sounds.engines.get(prefix)))options.add(prefix);
+        if(options.contains("ytmsearch")){
             if(!query.equals(clean(info.title)))options.add("short");
             if(info.isrc!=null&&info.isrc.matches("[A-Za-z]{2}[A-Za-z0-9]{3}[0-9]{7}"))options.add("isrc");
-            Pick p=core.fast.first(options,350,key->key.equals("isrc")?find("ytsearch",info.isrc):key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90);
-            if(p!=null){core.youtubeMatches.increment();return p.track();}
+        }
+        Pick p=core.fast.first(options,180,key->key.equals("isrc")?find("ytsearch",info.isrc):
+            key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90);
+        if(p!=null){
+            if("youtube".equals(p.track().getSourceManager().getSourceName()))core.youtubeMatches.increment();
+            else core.catalogFallbacks.increment();
+            return p.track();
         }
         if(Thread.currentThread().isInterrupted())return null;
         var alternate=core.alternative(info,Set.of("youtube"),true);

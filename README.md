@@ -1,8 +1,8 @@
-# Sounds 0.4.1 · Lavalink AIO
+# Sounds 0.4.2 · Lavalink AIO
 
 One plugin JAR for Lavalink 4.1.1. Tested on Java 21. Remove the old 0.2.0 file before starting the new node.
 
-[Download Sounds-0.4.1.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.4.1.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.4.2.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.4.2.jar) · [Configuration](application.example.yml)
 
 ## Playback diagnostics
 
@@ -15,7 +15,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.4.1.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.4.2.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -32,11 +32,11 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 0.4.1
+## YouTube mirrors in 0.4.2
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 
-The queue retains the original catalog metadata, with sourceName sounds. On playback, the plugin tries YouTube first, then YouTube Music and optional ISRC lookup. It checks title, artist and duration. An alternative recording may be used if the primary source is unavailable. If a catalog search returns nothing, the original text goes to the regular YouTube-first search path. Links require real metadata. No provider login or subscription is included. Use only authorized material.
+The queue retains the original catalog metadata, with sourceName sounds. On playback, the plugin starts with YouTube and adds YouTube Music, Gaana and SoundCloud at 180 ms intervals while a strong match is pending. YouTube and YouTube Music share one playback engine. It checks title, artist and duration. An alternative recording may be used if the primary source is unavailable. If a catalog search returns nothing, the original text goes to the regular YouTube-first search path. Links require real metadata. No provider login or subscription is included. Use only authorized material.
 
 For Apple playlist links, enable the apple-api Spring profile and supply APPLE_MUSIC_TOKEN. For the optional Spotify API path enable spotify-api with SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. To enable both, set SPRING_PROFILES_ACTIVE=apple-api,spotify-api and restart using this version's full YAML. Keep credentials private. GET /v4/sounds/mirrors shows aggregate lookup counters, not playback success.
 

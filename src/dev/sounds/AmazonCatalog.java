@@ -39,11 +39,18 @@ final class AmazonCatalog {
         if(!slots.tryAcquire())return null;
         try{
             var req=HttpRequest.newBuilder(URI.create("https://"+key.host+"/embed/"+key.id))
-                .timeout(Duration.ofSeconds(7)).header("Accept","text/html").build();
-            var resp=client.send(req,HttpResponse.BodyHandlers.ofString());
-            if(resp.statusCode()!=200)return null;
-            var info=parse(key,resp.body());
-            return info==null?null:new Mirror(core,"amazonmusic",info);
+                .timeout(Duration.ofSeconds(5)).header("Accept","text/html").build();
+            for(int attempt=0;attempt<2;attempt++){
+                try{
+                    var resp=client.send(req,HttpResponse.BodyHandlers.ofString());
+                    if(resp.statusCode()==200){
+                        var info=parse(key,resp.body());
+                        if(info!=null)return new Mirror(core,"amazonmusic",info);
+                    }else if(resp.statusCode()<500)return null;
+                }catch(java.io.IOException failure){if(attempt==1)throw failure;}
+                if(attempt==0)Thread.sleep(150);
+            }
+            return null;
         }catch(InterruptedException e){Thread.currentThread().interrupt();return null;}
         catch(Exception e){core.failures.increment();return null;}
         finally{slots.release();}

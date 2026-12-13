@@ -75,6 +75,7 @@ final class Recovery extends DelegatedAudioTrack {
                 if(original==null){attempt.play(primary);core.success(first);return;}
                 break;
             }
+            if(originalInfo!=null)Mirror.log.info("Mirror retry provider={}",next.getSourceManager().getSourceName());
             current=next;
             core.retries.increment();
         }
