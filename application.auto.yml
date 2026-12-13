@@ -1,6 +1,21 @@
 server:
   address: "0.0.0.0"
-  port: 25518
+  port: 25517
+  undertow:
+    buffer-size: 16384
+    direct-buffers: true
+    threads:
+      io: 4
+      worker: 32
+    no-request-timeout: 60000
+
+spring:
+  main:
+    banner-mode: log
+
+sentry:
+  dsn: ""
+  environment: ""
 
 lavalink:
   pluginsDir: "./plugins"
@@ -48,6 +63,67 @@ plugins:
   youtube:
     enabled: true
     allowSearch: true
+    allowDirectPlaylistIds: true
+    allowDirectVideoIds: true
+    clients: [MUSIC, WEB, MWEB, WEBEMBEDDED, ANDROID, ANDROID_MUSIC, ANDROID_VR, IOS, TV, TVHTML5_SIMPLY]
+    clientOptions:
+      MUSIC:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      WEB:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      MWEB:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      WEBEMBEDDED:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      ANDROID:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      ANDROID_MUSIC:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      ANDROID_VR:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      IOS:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      TV:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+      TVHTML5_SIMPLY:
+        playback: true
+        playlistLoading: true
+        searching: true
+        videoLoading: true
+    oauth:
+      enabled: ${YT_OAUTH_ENABLED:false}
+      refreshToken: "${YT_REFRESH_TOKEN:}"
+      skipInitialization: true
+    remoteCipher:
+      url: "https://cipher.kikkia.dev/"
+      userAgent: "Sounds/0.3.1"
   slugyzeon:
     sources:
       spotify: true
@@ -85,6 +161,7 @@ logging:
     path: ./logs/
   level:
     root: INFO
+    dev.lavalink.youtube: WARN
     lavalink: INFO
   logback:
     rollingpolicy:
@@ -95,5 +172,17 @@ logging:
     includeClientInfo: true
     includeHeaders: false
     includePayload: false
-    includeQueryString: true
+    includeQueryString: false
     maxPayloadLength: 10000
+
+---
+# Optional. Activate only with a fresh matching pair of values.
+spring:
+  config:
+    activate:
+      on-profile: yt-pot
+plugins:
+  youtube:
+    pot:
+      token: "${YT_PO_TOKEN}"
+      visitorData: "${YT_VISITOR_DATA}"
