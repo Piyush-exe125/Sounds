@@ -1,0 +1,78 @@
+# Sounds 0.3.0 AIO | Lavalink 4.1.1 | Java 21
+# Lavalink downloads Sounds AIO on startup. Set SOUNDS_VERSION to a published version and restart to upgrade.
+# Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
+# For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
+server:
+  address: "${SERVER_ADDRESS:127.0.0.1}"
+  port: ${SERVER_PORT:2333}
+
+lavalink:
+  pluginsDir: "./plugins"
+  defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
+  plugins:
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.3.0}"
+      repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
+      snapshot: false
+  server:
+    bufferDurationMs: 600
+    # Keep private. Use this same password in your bot.
+    password: "${LAVALINK_SERVER_PASSWORD}"
+    sources:
+      youtube: false  # Disable legacy source. The bundled plugin handles YT and YTM.
+      soundcloud: false  # Sounds registers SoundCloud after its recovery handler.
+      bandcamp: true
+      vimeo: true
+      twitch: false
+      http: false
+      local: false
+    filters:
+      volume: true
+      equalizer: true
+      karaoke: true
+      timescale: true
+      tremolo: true
+      vibrato: true
+      distortion: true
+      rotation: true
+      channelMix: true
+      lowPass: true
+
+plugins:
+  sounds:
+    managedSoundcloud: true
+  youtube:
+    enabled: true
+    allowSearch: true
+  slugyzeon:
+    sources:
+      spotify: true
+      gaana: true
+      amazonmusic: true
+      pandora: true
+      youtube: false
+    providers:
+      - "gnsearch:%QUERY%"
+      - "ytmsearch:%QUERY%"
+      - "scsearch:%QUERY%"
+  lavasrc:
+    sources:
+      spotify: false  # Already handled by SlugYZeon.
+      youtube: false
+      applemusic: false
+      jiosaavn: false
+      deezer: false
+      tidal: false
+      qobuz: false
+      vkmusic: false
+      yandexmusic: false
+    providers:
+      - "gnsearch:%QUERY%"
+      - "ytmsearch:%QUERY%"
+      - "scsearch:%QUERY%"
+
+logging:
+  level:
+    root: INFO
+    lavalink: INFO
+  request:
+    enabled: false
