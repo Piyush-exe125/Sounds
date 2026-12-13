@@ -15,12 +15,13 @@ def read(path):
 try:
     info=read('info')
     status=read('sounds/status')
+    health=read("sounds/health")
 except HTTPError as e:
     sys.exit('HTTP '+str(e.code)+' — check password, plugin and URL.')
 except Exception as e:
     sys.exit('Cannot connect to node: '+str(e))
 rows={'Lavalink':info['version']['semver'],'Sources':', '.join(info['sourceManagers']),
-      'Plugins':', '.join(p['name']+' '+p['version'] for p in info['plugins']),**status}
+      'Plugins':', '.join(p['name']+' '+p['version'] for p in info['plugins']),**status,**health}
 if '--live' in sys.argv:
     for tag in ['yt','ytm','itunes','sc','gaana','amazon','sp','apple','jio','pandora','deezer','tidal','qobuz','vk','yandex']:
         try:

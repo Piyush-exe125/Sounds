@@ -1,5 +1,5 @@
-# Sounds 0.2.0 AIO | Lavalink 4.1.1 | Java 21
-# Install only plugins/Sounds-0.2.0.jar (AIO build).
+# Sounds 0.3.0 AIO | Lavalink 4.1.1 | Java 21
+# Install only plugins/Sounds-0.3.0.jar (AIO build).
 # Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
 # For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:
@@ -12,7 +12,7 @@ lavalink:
     password: "${LAVALINK_SERVER_PASSWORD}"
     sources:
       youtube: false  # Disable legacy source. The bundled plugin handles YT and YTM.
-      soundcloud: true
+      soundcloud: false  # Sounds registers SoundCloud after its recovery handler.
       bandcamp: true
       vimeo: true
       twitch: false
@@ -31,6 +31,8 @@ lavalink:
       lowPass: true
 
 plugins:
+  sounds:
+    managedSoundcloud: true
   youtube:
     enabled: true
     allowSearch: true
@@ -42,8 +44,8 @@ plugins:
       pandora: true
       youtube: false
     providers:
+      - "gnsearch:%QUERY%"
       - "ytmsearch:%QUERY%"
-      - "ytsearch:%QUERY%"
       - "scsearch:%QUERY%"
   lavasrc:
     sources:
@@ -57,8 +59,8 @@ plugins:
       vkmusic: false
       yandexmusic: false
     providers:
+      - "gnsearch:%QUERY%"
       - "ytmsearch:%QUERY%"
-      - "ytsearch:%QUERY%"
       - "scsearch:%QUERY%"
 
 logging:

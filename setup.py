@@ -18,7 +18,7 @@ def run():
                 shutil.copyfileobj(response,f)
             if hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
                 sys.exit('Checksum mismatch for '+name+'. No installation created.')
-        shutil.copy2(root/'Sounds-0.2.0.jar',files)
+        shutil.copy2(root/'Sounds-0.3.0.jar',files)
         cfg=Path(tmp)/'application.yml'
         cfg.write_text((root/'application.example.yml').read_text().replace('${LAVALINK_SERVER_PASSWORD}',secrets.token_urlsafe(32)))
         os.chmod(cfg,0o600)

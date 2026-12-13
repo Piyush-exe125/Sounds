@@ -1,0 +1,84 @@
+package dev.sounds;
+import com.sedmelluq.discord.lavaplayer.player.*;
+import com.sedmelluq.discord.lavaplayer.source.AudioSourceManager;
+import com.sedmelluq.discord.lavaplayer.track.*;
+import com.sedmelluq.discord.lavaplayer.track.playback.LocalAudioTrackExecutor;
+import java.util.*;
+import java.io.*;
+
+final class CheckPlayback {
+    static class Fake extends Sounds {
+        final String name;
+        Fake(String name){this.name=name;}
+        public String getSourceName(){return name;}
+        public AudioItem loadItem(AudioPlayerManager manager,AudioReference ref){
+            if(name.equals("soundcloud")&&!ref.identifier.startsWith("scsearch[1,1]"))
+                throw new RuntimeException("Did not detect any supported formats");
+            return new BasicAudioPlaylist("Search",List.of(new Song(this)),null,true);
+        }
+        public boolean isTrackEncodable(AudioTrack t){return true;}
+        public void encodeTrack(AudioTrack t,DataOutput out)throws IOException{out.writeUTF("ok");}
+        public AudioTrack decodeTrack(AudioTrackInfo info,DataInput in)throws IOException{
+            if(!"ok".equals(in.readUTF()))throw new IOException();
+            return new Song(this);
+        }
+    }
+    static class Song extends BaseAudioTrack {
+        final Fake src;
+        Song(Fake source){super(new AudioTrackInfo("Khat","Singer",240000,"id",false,"https://example.org"));src=source;}
+        public AudioSourceManager getSourceManager(){return src;}
+        public void process(LocalAudioTrackExecutor executor)throws Exception{
+            if(src.name.equals("youtube"))throw new IOException("This video requires login.");
+            var format=com.sedmelluq.discord.lavaplayer.format.StandardAudioDataFormats.DISCORD_OPUS;
+            executor.getAudioBuffer().consume(new com.sedmelluq.discord.lavaplayer.track.playback.ImmutableAudioFrame(
+                20,format.silenceBytes(),100,format));
+        }
+        protected AudioTrack makeShallowClone(){return new Song(src);}
+    }
+    static void test()throws Exception{
+        var core=new Sounds();
+        var m=new DefaultAudioPlayerManager();
+        try{
+            new Bind(core).configure(m);
+            m.registerSourceManager(core);
+            for(String name:List.of("youtube","gaana","soundcloud"))m.registerSourceManager(new Fake(name));
+            if(!(m.loadItemSync("scsearch:aarzu") instanceof AudioPlaylist)||core.formatErrors.sum()!=1)
+                throw new AssertionError("SC unsupported result isolation");
+            var results=(AudioPlaylist)m.loadItemSync("ytmsearch:Khat");
+            var t=(Recovery)results.getTracks().get(0);
+            var decoded=(Recovery)m.decodeTrackDetails(t.getInfo(),m.encodeTrackDetails(t));
+            var names=new ArrayList<String>();
+            decoded.run(new Recovery.Attempt(){
+                public boolean started(){return false;}
+                public void play(InternalAudioTrack tr)throws Exception{
+                    names.add(tr.getSourceManager().getSourceName());
+                    if(names.size()==1)throw new IOException("This video requires login.");
+                    if(names.size()==2)throw new IOException("unavailable");
+                }
+            });
+            if(!names.equals(List.of("youtube","gaana","soundcloud"))||!core.cooling("youtube")||
+                core.retries.sum()!=2||core.loginFailures.sum()!=1)throw new AssertionError(names);
+            core.until.clear();
+            for(boolean started:List.of(true,false)){
+                try{
+                    decoded.run(new Recovery.Attempt(){
+                        public boolean started(){return started;}
+                        public void play(InternalAudioTrack tr)throws Exception{
+                            if(!started)throw new InterruptedException();
+                            throw new IOException();
+                        }
+                    });
+                    throw new AssertionError();
+                }catch(IOException|InterruptedException expected){}
+            }
+            if(core.retries.sum()!=2)throw new AssertionError();
+            var player=m.createPlayer();
+            player.playTrack(decoded.makeClone());
+            var frame=player.provide(4,java.util.concurrent.TimeUnit.SECONDS);
+            if(frame==null||frame.getTimecode()!=20||core.retries.sum()!=3)throw new AssertionError("Missing recovered audio");
+            player.destroy();
+            System.out.println("Recovered Opus frame through real LocalAudioTrackExecutor");
+            System.out.println("Direct YTM, track codec, login, cooldown, Gaana to SoundCloud, stop and partial playback passed");
+        }finally{m.shutdown();}
+    }
+}

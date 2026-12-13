@@ -14,8 +14,8 @@ public class Check {
       Sounds.score("Song live","Song live","artist",0,0)!=100)throw new AssertionError();
    Sounds core=new Sounds();
    for(var entry:Routes.prefixes.entrySet()){
-       AudioReference result=(AudioReference)core.loadItem(null,new AudioReference("sounds:"+entry.getKey()+":Test",null));
-       if(!result.identifier.equals(entry.getValue()+":Test"))throw new AssertionError();
+       String result=core.routes.resolve(entry.getKey()+":Test");
+       if(!result.equals(entry.getValue()+":Test"))throw new AssertionError();
    }
    if(Routes.https("file:///tmp/audio")||!Routes.https("https://example.org/audio.mp3"))throw new AssertionError();
    AudioTrack track=(AudioTrack)Proxy.newProxyInstance(Check.class.getClassLoader(),new Class[]{AudioTrack.class},
@@ -34,6 +34,7 @@ public class Check {
       core.loadItem(mgr,new AudioReference("unrelated",null))!=null||
       core.loadItem(mgr,new AudioReference("sounds:Unknown",null))!=AudioReference.NO_TRACK)
        throw new AssertionError();
+   CheckPlayback.test();
    System.out.println("Ranking, fallback, cache, prefix isolation and no-match checks passed");
  }
 }
