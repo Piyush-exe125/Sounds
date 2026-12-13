@@ -1,0 +1,67 @@
+server:
+  address: 127.0.0.1
+  port: 2333
+lavalink:
+  server:
+    password: "${LAVALINK_SERVER_PASSWORD}"
+    sources:
+      youtube: false
+      soundcloud: true
+      bandcamp: true
+      twitch: false
+      vimeo: true
+      http: false
+      local: false
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+  lavasrc:
+    providers:
+      - 'ytsearch:"%ISRC%"'
+      - 'ytmsearch:%QUERY%'
+      - 'ytsearch:%QUERY%'
+      - 'scsearch:%QUERY%'
+    sources:
+      spotify: false
+      applemusic: false
+      jiosaavn: false
+      deezer: false
+      tidal: false
+      qobuz: false
+      yandexmusic: false
+      vkmusic: false
+      youtube: false
+    spotify:
+      clientId: "${SPOTIFY_CLIENT_ID:}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET:}"
+      countryCode: IN
+    applemusic:
+      countryCode: IN
+      mediaAPIToken: "${APPLE_MUSIC_TOKEN:}"
+    jiosaavn:
+      decryption:
+        secretKey: "${JIOSAAVN_KEY:}"
+  slugyzeon:
+    sources:
+      gaana: true
+      amazonmusic: false
+      spotify: false
+      pandora: false
+      youtube: false
+  amazonmusic:
+    enabled: true
+    providers: ["ytsearch:%QUERY%"]
+  instagram:
+    enabled: true
+  pandora:
+    enabled: false
+    preferTokenApi: false
+    tokenApiUrl: ""
+    csrfToken: "${PANDORA_CSRF:}"
+    providers: ["ytsearch:%QUERY%"]
+  nothinglink:
+    webhookEnabled: false
+    webhookUrl: "${DISCORD_WEBHOOK:}"
+    logTrackEvents: true
+    logSearchEvents: false
