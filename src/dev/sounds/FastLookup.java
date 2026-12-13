@@ -34,7 +34,29 @@ final class FastLookup {
         }
         return new BasicAudioPlaylist(list.getName(),result,selected,list.isSearchResult());
     }
+    final LongAdder shared=new LongAdder();
+    private final ConcurrentMap<String,CompletableFuture<AudioItem>> pendingLoads=new ConcurrentHashMap<>();
     AudioItem cached(String key,Supplier<AudioItem> loader){
+        var future=new CompletableFuture<AudioItem>();
+        var active=pendingLoads.putIfAbsent(key,future);
+        if(active!=null){
+            shared.increment();
+            try{
+                var item=active.get(11,SECONDS);
+                return item==null?null:copy(item);
+            }catch(InterruptedException ex){Thread.currentThread().interrupt();return null;}
+            catch(TimeoutException ex){timeouts.increment();return null;}
+            catch(ExecutionException|RuntimeException ex){return null;}
+        }
+        try{
+            var item=load(key,loader);
+            if(item!=null&&!Sounds.tracks(item).isEmpty()){
+                try{future.complete(copy(item));}catch(RuntimeException ignored){future.complete(null);}
+            }
+            return item;
+        }finally{future.complete(null);pendingLoads.remove(key,future);}
+    }
+    private AudioItem load(String key,Supplier<AudioItem> loader){
         var saved=cache.get(key);
         if(saved!=null&&saved.expires>System.nanoTime()){
             try{var value=copy(saved.value);hits.increment();return value;}
@@ -42,8 +64,8 @@ final class FastLookup {
         }
         var item=loader.get();
         var tracks=Sounds.tracks(item);
-        if(!tracks.isEmpty()&&tracks.size()<=30&&tracks.stream().noneMatch(t->t.getInfo().isStream)){
-            try{cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(45),copy(item)));}
+        if(!tracks.isEmpty()&&tracks.size()<=100&&tracks.stream().noneMatch(t->t.getInfo().isStream)){
+            try{cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(key.startsWith("apple:")||key.startsWith("amazon:")?600:60),copy(item)));}
             catch(RuntimeException ignored){/* Some third-party tracks do not implement cloning. */}
         }
         return item;

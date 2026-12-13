@@ -58,6 +58,7 @@ final class Recovery extends DelegatedAudioTrack {
             tried.add(name);
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
             if(n==0&&!core.cooling(first)||n>0){
+                core.attempts.computeIfAbsent(name,k->new java.util.concurrent.atomic.LongAdder()).increment();
                 try{
                     attempt.play(current);
                     core.success(name);

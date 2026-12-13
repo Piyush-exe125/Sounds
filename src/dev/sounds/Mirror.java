@@ -44,6 +44,11 @@ final class Mirror extends DelegatedAudioTrack {
         if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
         String title=clean(want.title);
         if(Sounds.words(title).isEmpty()||Sounds.score(title,got.title,"",0,0)<60)return -1;
+        var variants=Set.of("remix","cover","slowed","instrumental","karaoke","nightcore","live","sped","lofi","reverb");
+        var actual=Sounds.words(got.title);
+        actual.retainAll(variants);
+        actual.removeAll(Sounds.words(want.title));
+        if(!actual.isEmpty())return -1;
         String artist=Objects.toString(want.author,"");
         var artists=Sounds.words(artist);
         artists.removeAll(Set.of("and","feat","ft","the","unknown","artist"));
@@ -75,6 +80,7 @@ final class Mirror extends DelegatedAudioTrack {
         String query=query(info);
         var options=new ArrayList<String>();
         for(String prefix:ORDER)if(!core.cooling(Sounds.engines.get(prefix)))options.add(prefix);
+        if(!core.cooling("jiosaavn")&&core.manager.getSourceManagers().stream().anyMatch(src->"jiosaavn".equals(src.getSourceName())))options.add("jssearch");
         if(options.contains("ytmsearch")){
             if(!query.equals(clean(info.title)))options.add("short");
             if(info.isrc!=null&&info.isrc.matches("[A-Za-z]{2}[A-Za-z0-9]{3}[0-9]{7}"))options.add("isrc");
@@ -100,8 +106,9 @@ final class Mirror extends DelegatedAudioTrack {
         var player=new Recovery(core,selected,getInfo());
         player.setUserData(getUserData());
         java.util.concurrent.CompletableFuture.delayedExecutor(5,java.util.concurrent.TimeUnit.SECONDS)
-            .execute(()->log.info("Mirror output catalog={} frames={} positionMs={}",catalog,
-                executor.getAudioBuffer().hasReceivedFrames(),executor.getPosition()));
+            .execute(()->{if(executor.getAudioBuffer().hasReceivedFrames())core.started.increment();
+                log.info("Mirror output catalog={} frames={} positionMs={}",catalog,
+                executor.getAudioBuffer().hasReceivedFrames(),executor.getPosition());});
         processDelegate(player,executor);
     }
 }

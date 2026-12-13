@@ -9,6 +9,9 @@ import java.util.concurrent.atomic.LongAdder;
 
 @Component
 public class Sounds implements AudioSourceManager {
+    final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
+    final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
+    final LongAdder started=new LongAdder();
     final FastLookup fast=new FastLookup();
     final LongAdder textFallbacks=new LongAdder(),youtubeMatches=new LongAdder(),catalogFallbacks=new LongAdder(),catalogMisses=new LongAdder();
     static final Map<String,String> catalogs=Map.of("spsearch","spotify","azsearch","amazonmusic","amsearch","applemusic");
@@ -25,6 +28,7 @@ public class Sounds implements AudioSourceManager {
         "jssearch","dzsearch","amsearch","tdsearch","qbsearch","ymsearch","vksearch");
     boolean cooling(String name){return until.getOrDefault(name,0L)>System.currentTimeMillis();}
     void failed(String name,boolean login){
+        errors.computeIfAbsent(name,k->new LongAdder()).increment();
         playbackErrors.increment();
         if(login)loginFailures.increment();
         if(login||consecutive.merge(name,1,Integer::sum)>=2){
@@ -153,6 +157,10 @@ public class Sounds implements AudioSourceManager {
             for(String alt:recovery)
                 if(!engines.get(alt).equals(engine)&&!cooling(engines.get(alt)))order.add(alt);
         }
+        if(prefix.equals("jssearch")&&m.getSourceManagers().stream().noneMatch(src->"jiosaavn".equals(src.getSourceName()))){
+            textFallbacks.increment();
+            return routed(m,"ytmsearch",query);
+        }
         if(paused)order.add(prefix);
         var item=fast.first(List.copyOf(order),650,p->lookup(m,p,query),t->1,1);
         if(item==null&&catalogs.containsKey(prefix)&&!query.contains("://")&&!Thread.currentThread().isInterrupted()){
@@ -225,7 +233,7 @@ public class Sounds implements AudioSourceManager {
             for(var src:m.getSourceManagers()){
                 if(src!=this&&"youtube".equals(src.getSourceName())){
                     redirects.increment();
-                    var item=ref.identifier.contains("list=RD")&&ref.identifier.length()<512
+                    var item=ref.identifier.contains("list=")&&ref.identifier.length()<512
                         ?fast.cached(ref.identifier,()->src.loadItem(m,ref)):src.loadItem(m,ref);
                     return item==null?AudioReference.NO_TRACK:wrapResult(item);
                 }

@@ -17,7 +17,7 @@ public class Api {
  public Api(Sounds core){this.core=core;}
  @GetMapping("/status")
  public Object status(){
-   return Map.of("version","0.4.2","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
+   return Map.of("version","0.5.0","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
      "misses",core.misses.sum(),"cacheHits",core.hits.sum(),"sourceErrors",core.failures.sum());
  }
  @GetMapping("/mirrors")
@@ -25,8 +25,12 @@ public class Api {
     "noMatch",core.catalogMisses.sum(),"catalogs",Sounds.catalogs,"order",Mirror.ORDER);}
  @GetMapping("/speed")
  public Object speed(){
-   return Map.of("providerCacheHits",core.fast.hits.sum(),"parallelBackups",core.fast.backups.sum(),
+   return Map.of("coalesced",core.fast.shared.sum(),"providerCacheHits",core.fast.hits.sum(),"parallelBackups",core.fast.backups.sum(),
      "timeouts",core.fast.timeouts.sum(),"saturated",core.fast.busy.sum());
+ }
+ @GetMapping("/stats")
+ public Object stats(){
+   return Map.of("attempts",core.attempts,"failures",core.errors,"mirrorsWithFramesAt5s",core.started.sum());
  }
  @GetMapping("/health")
  public Object health(){return core.health();}
@@ -34,20 +38,28 @@ public class Api {
  public Object routes(){return Map.of("catalogSearch","sounds:itunes:","aliases",Routes.prefixes,"catalog",core.routes.library.keySet());}
  @GetMapping("/filters")
  public Object filters(){
-   return Map.of("karaoke",Map.of("karaoke",Map.of("level",1.0,"monoLevel",1.0,"filterBand",220,"filterWidth",100)),
+   var presets=new LinkedHashMap<String,Object>();
+   presets.put("off",Map.of());
+   for(String mode:List.of("balanced","night","room","limit"))
+     presets.put(mode,Map.of("pluginFilters",Map.of("sounds",Map.of("mode",mode))));
+   presets.put("slowedRoom",Map.of("pluginFilters",Map.of("sounds",Map.of("mode","room")),
+       "timescale",Map.of("speed",.87,"pitch",.92)));
+   presets.put("vocal",Map.of("volume",.84,"equalizer",List.of(Map.of("band",7,"gain",.08),Map.of("band",8,"gain",.10))));
+   presets.putAll(Map.of("karaoke",Map.of("karaoke",Map.of("level",1.0,"monoLevel",1.0,"filterBand",220,"filterWidth",100)),
      "lofi",Map.of("lowPass",Map.of("smoothing",14.0),"timescale",Map.of("speed",0.92,"pitch",0.94)),
      "tremolo",Map.of("tremolo",Map.of("frequency",4.0,"depth",0.4)),
      "vibrato",Map.of("vibrato",Map.of("frequency",4.0,"depth",0.35)),
      "nightcore",Map.of("timescale",Map.of("speed",1.15,"pitch",1.15)),
      "vaporwave",Map.of("timescale",Map.of("speed",0.85,"pitch",0.9)),
      "8d",Map.of("rotation",Map.of("rotationHz",0.2)),
-     "bass",Map.of("equalizer",List.of(Map.of("band",0,"gain",0.22),Map.of("band",1,"gain",0.18))));
+     "bass",Map.of("volume",.75,"equalizer",List.of(Map.of("band",0,"gain",0.22),Map.of("band",1,"gain",0.18)))));
+   return presets;
  }
  private JsonNode fetch(String endpoint)throws Exception{
    if(!slots.tryAcquire())throw new java.io.IOException();
    try{
      HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(6))
-       .header("User-Agent","Sounds/0.4.2 Lavalink plugin").build();
+       .header("User-Agent","Sounds/0.5.0 Lavalink plugin").build();
      var response=http.send(request,HttpResponse.BodyHandlers.ofByteArray());
      if(response.statusCode()==404)return json.nullNode();
      if(response.statusCode()!=200||response.body().length>2000000)throw new java.io.IOException();
@@ -79,5 +91,32 @@ public class Api {
      }
      return Map.of("queries",tracks.stream().limit(10).toList());
    }catch(Exception e){return Map.of("error","catalog unavailable");}
+ }
+ @GetMapping("/stations")
+ public Object stations(@RequestParam("name")String name){
+   if(name.isBlank()||name.length()>80)return Map.of("error","invalid station");
+   try{
+     var rows=fetch("https://de1.api.radio-browser.info/json/stations/search?hidebroken=true&limit=20&order=clickcount&reverse=true&name="+enc(name));
+     var results=new ArrayList<Object>();
+     for(var row:rows){
+       String link=row.path("url_resolved").asText("");
+       if(Routes.https(link)&&row.path("lastcheckok").asInt()==1)
+         results.add(Map.of("name",row.path("name").asText(),"url",link,"codec",row.path("codec").asText(),"kbps",row.path("bitrate").asInt()));
+     }
+     return Map.of("stations",results);
+   }catch(Exception e){return Map.of("error","radio directory unavailable");}
+ }
+ @GetMapping("/podcasts")
+ public Object podcasts(@RequestParam("name")String name){
+   if(name.isBlank()||name.length()>100)return Map.of("error","invalid podcast");
+   try{
+     var rows=fetch("https://itunes.apple.com/search?country=IN&media=podcast&entity=podcastEpisode&limit=15&term="+enc(name));
+     var results=new ArrayList<Object>();
+     for(var row:rows.path("results")){
+       String link=row.path("episodeUrl").asText("");
+       if(Routes.https(link))results.add(Map.of("title",row.path("trackName").asText(),"show",row.path("collectionName").asText(),"url",link));
+     }
+     return Map.of("episodes",results);
+   }catch(Exception e){return Map.of("error","podcast directory unavailable");}
  }
 }

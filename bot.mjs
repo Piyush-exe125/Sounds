@@ -19,3 +19,52 @@ export async function load(input){
   if(loadType==='error')throw Error(data.message);
   return loadType==='track'?[data]:loadType==='playlist'?data.tracks:loadType==='search'?data.slice(0,1):[];
 }
+
+// Preload one queued item near the end of the current song. Reuse its result.
+export function nextTrack() {
+  let pending
+  return {
+    warm(input) {
+      if (pending?.input !== input || pending.expires <= Date.now()) {
+        pending = {input, expires: Date.now()+45000, result: load(input).catch(()=>[])}
+      }
+      return pending.result
+    },
+    async take(input) {
+      const tracks = await this.warm(input)
+      if (pending?.input === input) pending = undefined
+      return tracks.length ? tracks : load(input)
+    },
+    clear() { pending = undefined }
+  }
+}
+
+async function sounds(endpoint,params={}) {
+  const base = new URL(process.env.LL_URL||'http://127.0.0.1:2333')
+  if (!process.env.LL_PASSWORD || (base.protocol!=='https:' && base.hostname!=='127.0.0.1')) throw Error('Check private node settings')
+  const url = new URL('/v4/sounds/'+endpoint,base)
+  url.search = new URLSearchParams(params)
+  const response = await fetch(url,{headers:{Authorization:process.env.LL_PASSWORD},redirect:'error',signal:AbortSignal.timeout(10000)})
+  if (!response.ok) throw Error('Sounds '+response.status)
+  return response.json()
+}
+export async function preset(name,current={}) {
+  const list=await sounds('filters')
+  if (!Object.hasOwn(list,name)) throw Error('Unknown preset')
+  // The caller supplies current filters when merging only a dynamics mode.
+  if (['balanced','night','limit','room'].includes(name))
+    return {...current,pluginFilters:{...current.pluginFilters,...list[name].pluginFilters}}
+  return list[name]
+}
+export async function autoplay(artist,title,recent=[]) {
+  const {queries=[]}=await sounds('radio',{artist,exclude:title})
+  const used=new Set([title,...recent].filter(Boolean).map(t=>t.toLowerCase()))
+  for(const query of queries.slice(0,4)){
+    const [track]=await load(query)
+    if(track && !used.has(track.info.title.toLowerCase()))return track
+  }
+  return null
+}
+export const lyrics=(artist,title)=>sounds('lyrics',{artist,title})
+export const stations=name=>sounds('stations',{name})
+export const podcasts=name=>sounds('podcasts',{name})

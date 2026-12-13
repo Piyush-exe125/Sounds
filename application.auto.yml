@@ -21,7 +21,7 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.4.2}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.5.0}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
@@ -123,7 +123,7 @@ plugins:
       skipInitialization: true
     remoteCipher:
       url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/0.4.2"
+      userAgent: "Sounds/0.5.0"
   slugyzeon:
     sources:
       spotify: true
@@ -217,3 +217,15 @@ plugins:
       countryCode: IN
       clientId: "${SPOTIFY_CLIENT_ID}"
       clientSecret: "${SPOTIFY_CLIENT_SECRET}"
+---
+spring:
+  config:
+    activate:
+      on-profile: jio
+plugins:
+  lavasrc:
+    sources:
+      jiosaavn: true
+    jiosaavn:
+      decryption:
+        secretKey: "${JIOSAAVN_SECRET_KEY}"

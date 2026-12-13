@@ -1,5 +1,5 @@
-# Sounds 0.4.2 AIO | Lavalink 4.1.1 | Java 21
-# Install only plugins/Sounds-0.4.2.jar (AIO build).
+# Sounds 0.5.0 AIO | Lavalink 4.1.1 | Java 21
+# Install only plugins/Sounds-0.5.0.jar (AIO build).
 # Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
 # For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:
@@ -8,6 +8,8 @@ server:
 
 lavalink:
   server:
+    opusEncodingQuality: 10
+    resamplingQuality: HIGH
     # Keep private. Use this same password in your bot.
     password: "${LAVALINK_SERVER_PASSWORD}"
     sources:
@@ -100,3 +102,15 @@ plugins:
       countryCode: IN
       clientId: "${SPOTIFY_CLIENT_ID}"
       clientSecret: "${SPOTIFY_CLIENT_SECRET}"
+---
+spring:
+  config:
+    activate:
+      on-profile: jio
+plugins:
+  lavasrc:
+    sources:
+      jiosaavn: true
+    jiosaavn:
+      decryption:
+        secretKey: "${JIOSAAVN_SECRET_KEY}"

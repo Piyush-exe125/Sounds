@@ -36,6 +36,7 @@ public class Check {
        throw new AssertionError();
    CheckPlayback.test();
    CheckMirror.test();
+   CheckStudio.test();
    System.out.println("Ranking, fallback, cache, prefix isolation and no-match checks passed");
  }
 }
