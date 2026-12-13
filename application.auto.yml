@@ -21,7 +21,7 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.3.2}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.4.0}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
@@ -123,7 +123,7 @@ plugins:
       skipInitialization: true
     remoteCipher:
       url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/0.3.2"
+      userAgent: "Sounds/0.4.0"
   slugyzeon:
     sources:
       spotify: true
@@ -132,8 +132,8 @@ plugins:
       pandora: true
       youtube: false
     providers:
-      - "ytmsearch:%QUERY%"
       - "ytsearch:%QUERY%"
+      - "ytmsearch:%QUERY%"
       - "scsearch:%QUERY%"
   lavasrc:
     sources:
@@ -147,8 +147,8 @@ plugins:
       vkmusic: false
       yandexmusic: false
     providers:
-      - "ytmsearch:%QUERY%"
       - "ytsearch:%QUERY%"
+      - "ytmsearch:%QUERY%"
       - "scsearch:%QUERY%"
 
 metrics:
@@ -186,3 +186,32 @@ plugins:
     pot:
       token: "${YT_PO_TOKEN}"
       visitorData: "${YT_VISITOR_DATA}"
+
+---
+spring:
+  config:
+    activate:
+      on-profile: apple-api
+plugins:
+  lavasrc:
+    sources:
+      applemusic: true
+    applemusic:
+      countryCode: IN
+      mediaAPIToken: "${APPLE_MUSIC_TOKEN}"
+---
+spring:
+  config:
+    activate:
+      on-profile: spotify-api
+plugins:
+  slugyzeon:
+    sources:
+      spotify: false
+  lavasrc:
+    sources:
+      spotify: true
+    spotify:
+      countryCode: IN
+      clientId: "${SPOTIFY_CLIENT_ID}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET}"

@@ -10,6 +10,8 @@ import java.util.concurrent.atomic.LongAdder;
 @Component
 public class Sounds implements AudioSourceManager {
     final FastLookup fast=new FastLookup();
+    final LongAdder textFallbacks=new LongAdder(),youtubeMatches=new LongAdder(),catalogFallbacks=new LongAdder(),catalogMisses=new LongAdder();
+    static final Map<String,String> catalogs=Map.of("spsearch","spotify","azsearch","amazonmusic","amsearch","applemusic");
     volatile AudioPlayerManager manager;
     final LongAdder formatErrors=new LongAdder();
     final LongAdder retries=new LongAdder(), loginFailures=new LongAdder(), playbackErrors=new LongAdder();
@@ -41,6 +43,9 @@ public class Sounds implements AudioSourceManager {
               manager.getSourceManagers().stream().map(AudioSourceManager::getSourceName).toList());
     }
     AudioTrack protect(AudioTrack t){
+        if(t instanceof Mirror||t instanceof Recovery)return t;
+        if(t.getSourceManager()!=null&&Mirror.CATALOGS.contains(t.getSourceManager().getSourceName())&&!t.getInfo().isStream)
+            return new Mirror(this,t.getSourceManager().getSourceName(),t.getInfo());
         if(t instanceof InternalAudioTrack track&&!(track instanceof Recovery)&&!t.getInfo().isStream&&
            t.getSourceManager()!=null&&t.getSourceManager().isTrackEncodable(t))return new Recovery(this,track);
         return t;
@@ -57,7 +62,7 @@ public class Sounds implements AudioSourceManager {
         return fast.cached(prefix+":"+q,()->fetch(m,prefix,q));
     }
     private AudioItem fetch(AudioPlayerManager m,String prefix,String q){
-        String engine=engines.get(prefix);
+        String engine=catalogs.getOrDefault(prefix,engines.get(prefix));
         for(var src:m.getSourceManagers()){
             if(Thread.currentThread().isInterrupted())return null;
             if(src==this||engine!=null&&!engine.equals(src.getSourceName()))continue;
@@ -81,7 +86,29 @@ public class Sounds implements AudioSourceManager {
                 }
             }
         }
+        if("amsearch".equals(prefix))
+            return AppleCatalog.load(this,"search?country=IN&entity=song&limit=12&term="+Api.enc(q));
         return null;
+    }
+    AudioItem catalogUrl(AudioPlayerManager m,String catalog,AudioReference ref){
+        for(var src:m.getSourceManagers()){
+            if(!catalog.equals(src.getSourceName()))continue;
+            try{
+                var item=src.loadItem(m,ref);
+                if(item!=null&&item!=AudioReference.NO_TRACK)return wrapResult(item);
+            }catch(RuntimeException e){
+                if(Recovery.cancelled(e)){Thread.currentThread().interrupt();return AudioReference.NO_TRACK;}
+                failures.increment();
+            }
+        }
+        if("applemusic".equals(catalog)){
+            String path=AppleCatalog.lookupPath(ref.identifier);
+            if(path!=null){
+                var item=fast.cached("apple:"+path,()->AppleCatalog.load(this,path));
+                if(item!=null)return item;
+            }
+        }
+        return AudioReference.NO_TRACK;
     }
     InternalAudioTrack alternative(AudioTrackInfo wanted,Set<String> tried){
         String title=wanted.title.replaceAll("(?i)\\s*[(\\[](official|lyrics|audio|video)[^)\\]]*[)\\]]","").strip();
@@ -117,6 +144,10 @@ public class Sounds implements AudioSourceManager {
         }
         if(paused)order.add(prefix);
         var item=fast.first(List.copyOf(order),650,p->lookup(m,p,query),t->1,1);
+        if(item==null&&catalogs.containsKey(prefix)&&!query.contains("://")&&!Thread.currentThread().isInterrupted()){
+            textFallbacks.increment();
+            return routed(m,"ytsearch",query);
+        }
         return item==null?AudioReference.NO_TRACK:wrapResult(item);
     }
     final Routes routes=new Routes();
@@ -175,6 +206,10 @@ public class Sounds implements AudioSourceManager {
     }
     public AudioItem loadItem(AudioPlayerManager m, AudioReference ref){
         if(ref.identifier==null)return null;
+        if(ref.identifier.startsWith("https://")){
+            String catalog=Mirror.host(ref.identifier);
+            if(!catalog.isEmpty())return catalogUrl(m,catalog,ref);
+        }
         if((ref.identifier.startsWith("https://")||ref.identifier.startsWith("http://"))&&youtubeUrl(ref.identifier)){
             for(var src:m.getSourceManagers()){
                 if(src!=this&&"youtube".equals(src.getSourceName())){
@@ -196,8 +231,8 @@ public class Sounds implements AudioSourceManager {
         if(!prefix.equals("sounds"))return null;
         String raw=ref.identifier.substring(7).strip();
         if(raw.isBlank()||raw.length()>240)return AudioReference.NO_TRACK;
-        boolean apple=raw.startsWith("itunes:");
-        String target=apple?null:routes.resolve(raw);
+        if(raw.startsWith("itunes:"))return routed(m,"amsearch",raw.substring(7));
+        String target=routes.resolve(raw);
         if(target!=null){
             if(target.isEmpty())return AudioReference.NO_TRACK;
             redirects.increment();
@@ -208,8 +243,7 @@ public class Sounds implements AudioSourceManager {
         searches.increment();
         Entry old=cache.get(raw);
         if(old!=null&&old.expires()>System.nanoTime()){hits.increment();return old.track().makeClone();}
-        String metadata=apple?AppleCatalog.search(raw.substring(7).strip()):raw;
-        if(metadata==null){misses.increment();return AudioReference.NO_TRACK;}
+        String metadata=raw;
         String[] fields=metadata.split("[|]",2);
         String q=fields[0].strip();
         if(words(q).isEmpty())return AudioReference.NO_TRACK;
@@ -231,8 +265,13 @@ public class Sounds implements AudioSourceManager {
         cache.put(raw,new Entry(System.nanoTime()+120_000_000_000L,best.makeClone()));
         return best;
     }
-    public boolean isTrackEncodable(AudioTrack t){return t instanceof Recovery;}
+    public boolean isTrackEncodable(AudioTrack t){return t instanceof Recovery||t instanceof Mirror;}
     public void encodeTrack(AudioTrack t,DataOutput out)throws IOException{
+        if(t instanceof Mirror mirror){
+            out.writeUTF(Mirror.CODEC);
+            out.writeUTF(mirror.catalog);
+            return;
+        }
         var track=((Recovery)t).primary;
         var source=track.getSourceManager();
         out.writeUTF(source.getSourceName());
@@ -240,6 +279,10 @@ public class Sounds implements AudioSourceManager {
     }
     public AudioTrack decodeTrack(AudioTrackInfo info,DataInput in)throws IOException{
         String name=in.readUTF();
+        if(name.equals(Mirror.CODEC)){
+            String catalog=in.readUTF();
+            return Mirror.CATALOGS.contains(catalog)?new Mirror(this,catalog,info):null;
+        }
         if(name.equals("sounds")||manager==null)return null;
         for(var src:manager.getSourceManagers())if(name.equals(src.getSourceName())){
             var track=src.decodeTrack(info,in);

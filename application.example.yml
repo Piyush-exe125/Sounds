@@ -1,5 +1,5 @@
-# Sounds 0.3.2 AIO | Lavalink 4.1.1 | Java 21
-# Install only plugins/Sounds-0.3.2.jar (AIO build).
+# Sounds 0.4.0 AIO | Lavalink 4.1.1 | Java 21
+# Install only plugins/Sounds-0.4.0.jar (AIO build).
 # Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
 # For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:
@@ -44,7 +44,7 @@ plugins:
       pandora: true
       youtube: false
     providers:
-      - "gnsearch:%QUERY%"
+      - "ytsearch:%QUERY%"
       - "ytmsearch:%QUERY%"
       - "scsearch:%QUERY%"
   lavasrc:
@@ -59,7 +59,7 @@ plugins:
       vkmusic: false
       yandexmusic: false
     providers:
-      - "gnsearch:%QUERY%"
+      - "ytsearch:%QUERY%"
       - "ytmsearch:%QUERY%"
       - "scsearch:%QUERY%"
 
@@ -69,3 +69,32 @@ logging:
     lavalink: INFO
   request:
     enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: apple-api
+plugins:
+  lavasrc:
+    sources:
+      applemusic: true
+    applemusic:
+      countryCode: IN
+      mediaAPIToken: "${APPLE_MUSIC_TOKEN}"
+---
+spring:
+  config:
+    activate:
+      on-profile: spotify-api
+plugins:
+  slugyzeon:
+    sources:
+      spotify: false
+  lavasrc:
+    sources:
+      spotify: true
+    spotify:
+      countryCode: IN
+      clientId: "${SPOTIFY_CLIENT_ID}"
+      clientSecret: "${SPOTIFY_CLIENT_SECRET}"

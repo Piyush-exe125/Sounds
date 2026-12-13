@@ -1,0 +1,87 @@
+package dev.sounds;
+import com.sedmelluq.discord.lavaplayer.track.*;
+import com.sedmelluq.discord.lavaplayer.source.AudioSourceManager;
+import com.sedmelluq.discord.lavaplayer.track.playback.LocalAudioTrackExecutor;
+import java.io.IOException;
+import java.net.URI;
+import java.util.*;
+
+final class Mirror extends DelegatedAudioTrack {
+    static final String CODEC="sounds-mirror-v1";
+    static final Set<String> CATALOGS=Set.of("spotify","amazonmusic","applemusic");
+    final Sounds core;
+    final String catalog;
+    Mirror(Sounds core,String catalog,AudioTrackInfo info){
+        super(info);
+        this.core=core;
+        this.catalog=catalog;
+    }
+    public AudioSourceManager getSourceManager(){return core;}
+    protected AudioTrack makeShallowClone(){return new Mirror(core,catalog,getInfo());}
+    static String host(String link){
+        try{
+            URI uri=URI.create(link);
+            if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null||
+                uri.getUserInfo()!=null||uri.getPort()!=-1)return "";
+            String host=uri.getHost().toLowerCase(Locale.ROOT);
+            if(host.equals("music.apple.com"))return "applemusic";
+            if(host.equals("open.spotify.com")||host.equals("spotify.link")||host.equals("spotify.app.link"))return "spotify";
+            if(host.matches("music[.]amazon[.](com|in|co[.]uk|de|fr|es|it|ca|co[.]jp|com[.]au|com[.]br|com[.]mx)"))return "amazonmusic";
+        }catch(IllegalArgumentException ignored){}
+        return "";
+    }
+    static int rank(AudioTrackInfo want,AudioTrackInfo got){
+        if(got.isStream||got.title==null||got.title.isBlank())return -1;
+        if(want.length>0&&got.length>0&&Math.abs(want.length-got.length)>15000)return -1;
+        if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
+        String title=want.title.replaceAll("(?i)\\s*[(\\[]from [^)\\]]*[)\\]]","").strip();
+        if(Sounds.words(title).isEmpty()||Sounds.score(title,got.title,"",0,0)<60)return -1;
+        String artist=Objects.toString(want.author,"");
+        var artists=Sounds.words(artist);
+        artists.removeAll(Set.of("and","feat","ft","the","unknown","artist"));
+        if(!artists.isEmpty()&&Collections.disjoint(artists,Sounds.words(got.title+" "+got.author)))return -1;
+        int score=Sounds.score(title+" "+artist,got.title,got.author,want.length/1000,got.length);
+        if(artist.contains(",")||artist.contains("&")){
+            for(String part:artist.split("[,&]")){
+                if(!Collections.disjoint(Sounds.words(part),Sounds.words(got.title+" "+got.author)))
+                    score=Math.max(score,Sounds.score(title+" "+part,got.title,got.author,want.length/1000,got.length));
+            }
+        }
+        return score;
+    }
+    private record Pick(InternalAudioTrack track,int score){}
+    private Pick find(String prefix,String q){
+        Pick best=null;
+        var results=core.lookup(core.manager,prefix,q);
+        for(var track:Sounds.tracks(results).stream().limit(12).toList()){
+            if(!(track instanceof InternalAudioTrack t)||t instanceof Recovery||t instanceof Mirror||
+                t.getSourceManager()==null||!"youtube".equals(t.getSourceManager().getSourceName()))continue;
+            int value=rank(getInfo(),t.getInfo());
+            if(value>=60&&(best==null||value>best.score()))best=new Pick(t,value);
+        }
+        return best;
+    }
+    InternalAudioTrack resolve(){
+        var info=getInfo();
+        if(!core.cooling("youtube")){
+            String query=(info.title+" "+Objects.toString(info.author,"")).strip();
+            var options=new ArrayList<>(List.of("ytsearch","ytmsearch"));
+            if(info.isrc!=null&&info.isrc.matches("[A-Za-z]{2}[A-Za-z0-9]{3}[0-9]{7}"))options.add("isrc");
+            Pick p=core.fast.first(options,350,key->key.equals("isrc")?find("ytsearch",info.isrc):find(key,query),Pick::score,90);
+            if(p!=null){core.youtubeMatches.increment();return p.track();}
+        }
+        if(Thread.currentThread().isInterrupted())return null;
+        var alternate=core.alternative(info,Set.of("youtube"));
+        if(alternate!=null&&rank(info,alternate.getInfo())>=60){core.catalogFallbacks.increment();return alternate;}
+        core.catalogMisses.increment();
+        return null;
+    }
+    public void process(LocalAudioTrackExecutor executor)throws Exception{
+        var selected=resolve();
+        if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+        if(selected==null)throw new IOException("No matching playable recording for "+catalog+" track");
+        var player=new Recovery(core,selected);
+        player.setUserData(getUserData());
+        processDelegate(player,executor);
+    }
+}

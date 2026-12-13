@@ -35,6 +35,7 @@ public class Check {
       core.loadItem(mgr,new AudioReference("sounds:Unknown",null))!=AudioReference.NO_TRACK)
        throw new AssertionError();
    CheckPlayback.test();
+   CheckMirror.test();
    System.out.println("Ranking, fallback, cache, prefix isolation and no-match checks passed");
  }
 }
