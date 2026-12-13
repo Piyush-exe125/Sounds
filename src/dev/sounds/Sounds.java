@@ -115,9 +115,7 @@ public class Sounds implements AudioSourceManager {
             }
         }
         if(item==null&&paused)item=lookup(m,prefix,query);
-        if(item instanceof AudioPlaylist list)
-            return new BasicAudioPlaylist(list.getName(),list.getTracks().stream().map(this::protect).toList(),null,true);
-        return item instanceof AudioTrack t?protect(t):AudioReference.NO_TRACK;
+        return item==null?AudioReference.NO_TRACK:wrapResult(item);
     }
     final Routes routes=new Routes();
     final LongAdder redirects=new LongAdder();
@@ -148,8 +146,43 @@ public class Sounds implements AudioSourceManager {
         }
         return points;
     }
+    static boolean youtubeUrl(String identifier){
+        try{
+            var uri=java.net.URI.create(identifier);
+            if(!"https".equalsIgnoreCase(uri.getScheme())&&!"http".equalsIgnoreCase(uri.getScheme()))return false;
+            if(uri.getHost()==null||uri.getUserInfo()!=null||uri.getPort()!=-1)return false;
+            return switch(uri.getHost().toLowerCase(Locale.ROOT)){
+                case "youtube.com","www.youtube.com","music.youtube.com","m.youtube.com","youtu.be" -> true;
+                default -> false;
+            };
+        }catch(IllegalArgumentException e){return false;}
+    }
+    AudioItem wrapResult(AudioItem item){
+        if(item instanceof AudioTrack t)return protect(t);
+        if(!(item instanceof AudioPlaylist list))return item;
+        var saved=list.getSelectedTrack();
+        var result=new ArrayList<AudioTrack>();
+        AudioTrack selected=null;
+        for(AudioTrack track:list.getTracks()){
+            AudioTrack wrapped=protect(track);
+            result.add(wrapped);
+            if(track==saved)selected=wrapped;
+        }
+        if(saved!=null&&selected==null)selected=protect(saved);
+        return new BasicAudioPlaylist(list.getName(),result,selected,list.isSearchResult());
+    }
     public AudioItem loadItem(AudioPlayerManager m, AudioReference ref){
         if(ref.identifier==null)return null;
+        if((ref.identifier.startsWith("https://")||ref.identifier.startsWith("http://"))&&youtubeUrl(ref.identifier)){
+            for(var src:m.getSourceManagers()){
+                if(src!=this&&"youtube".equals(src.getSourceName())){
+                    redirects.increment();
+                    var item=src.loadItem(m,ref);
+                    return item==null?AudioReference.NO_TRACK:wrapResult(item);
+                }
+            }
+            return null;
+        }
         int split=ref.identifier.indexOf(':');
         if(split<1)return null;
         String prefix=ref.identifier.substring(0,split);

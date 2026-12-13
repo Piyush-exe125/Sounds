@@ -14,6 +14,11 @@ final class CheckPlayback {
         public AudioItem loadItem(AudioPlayerManager manager,AudioReference ref){
             if(name.equals("soundcloud")&&!ref.identifier.startsWith("scsearch[1,1]"))
                 throw new RuntimeException("Did not detect any supported formats");
+            if(name.equals("youtube")&&ref.identifier.startsWith("https://")){
+                var selected=new Song(this);
+                if(!ref.identifier.contains("list="))return selected;
+                return new BasicAudioPlaylist("Mix",List.of(new Song(this),selected),selected,false);
+            }
             return new BasicAudioPlaylist("Search",List.of(new Song(this)),null,true);
         }
         public boolean isTrackEncodable(AudioTrack t){return true;}
@@ -45,7 +50,13 @@ final class CheckPlayback {
             if(!(m.loadItemSync("scsearch:aarzu") instanceof AudioPlaylist)||core.formatErrors.sum()!=1)
                 throw new AssertionError("SC unsupported result isolation");
             var results=(AudioPlaylist)m.loadItemSync("ytmsearch:Khat");
-            var t=(Recovery)results.getTracks().get(0);
+            if(!results.isSearchResult()||!(results.getTracks().get(0) instanceof Recovery))throw new AssertionError();
+            if(Sounds.youtubeUrl("https://youtube.com.example.org/watch?v=123")||
+               !(m.loadItemSync("https://youtu.be/Wqu4MRQOgyo") instanceof Recovery))throw new AssertionError();
+            var mix=(AudioPlaylist)m.loadItemSync("https://www.youtube.com/watch?v=Wqu4MRQOgyo&list=RDWqu4MRQOgyo");
+            if(mix.isSearchResult()||mix.getTracks().size()!=2||mix.getTracks().stream().anyMatch(t->!(t instanceof Recovery))
+                ||mix.getSelectedTrack()!=mix.getTracks().get(1))throw new AssertionError("Mix selection");
+            var t=(Recovery)mix.getSelectedTrack();
             var decoded=(Recovery)m.decodeTrackDetails(t.getInfo(),m.encodeTrackDetails(t));
             var names=new ArrayList<String>();
             decoded.run(new Recovery.Attempt(){

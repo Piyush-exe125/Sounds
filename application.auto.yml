@@ -6,11 +6,8 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.3.0}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.3.1}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
-      snapshot: false
-    - dependency: "com.github.Devoxin:LavaDSPX-Plugin:0.0.5"
-      repository: "https://jitpack.io"
       snapshot: false
   server:
     bufferDurationMs: 600
@@ -41,7 +38,6 @@ lavalink:
       tremolo: true
       vibrato: true
       distortion: true
-      echo: true
       rotation: true
       channelMix: true
       lowPass: true
