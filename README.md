@@ -1,68 +1,57 @@
-# Sounds 0.2.0 · private node kit
+# Sounds 0.2.0 · Lavalink AIO
 
-## Fresh setup / Windows or Linux
+One plugin JAR for Lavalink 4.1.1. Tested on Java 21. The earlier 0.2.0 build required separate provider plugins. Replace that file with this AIO build.
 
-Use Java 21 and Python 3.10+. Run java -version first. Extract the entire ZIP. From the extracted folder run
+[Download Sounds-0.2.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.2.0.jar) · [Configuration](application.example.yml)
 
-    python setup.py
-    cd node
-    java -jar Lavalink.jar
+## Existing server or Pterodactyl
 
-Linux par python ki jagah python3 use kar sakte ho. Installer downloads roughly 157 MB and checks SHA-256 before creating node/. Run only once in a fresh folder. For restarts use only the last two commands. The server password is generated in node/application.yml. Keep this file private. The example template uses an environment variable instead. Don't share secrets or logs containing queries.
+1. Stop the server and back up the existing configuration and plugins elsewhere.
+2. Put only Sounds-0.2.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
+4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
+5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
 
-The installer downloads Lavalink 4.1.1, YouTube 1.18.2, LavaSrc 4.8.3, NothingLink v1.0.6 (reports amazonmusic-plugin 1.0.0) and SlugYZeon 4.4.7. Third-party JARs execute in the same JVM. Review setup.py and provider policies before use. A private node still sends queries to external services. Amazon uses us2.leonodes.xyz and Gaana references gaana-plugin-api.vercel.app. Disable those sources if unwanted. No external cipher service required for startup.
+## Fresh installation
 
-## Existing node / Pterodactyl
+Install Java 21 and Python 3.10+. Run once from the cloned repository.
 
-Back up application.yml and plugins first. Stop the node. For a fresh Pterodactyl Lavalink server, run setup.py on your PC, then upload the CONTENTS of node/ into its server root. Use Java 21, set server.address to 0.0.0.0 inside the container, server.port to the allocated port and startup JAR to Lavalink.jar. Allow only your bot host via private networking or firewall. Use TLS for remote access. Check that your egg does not replace the config or download other plugin versions on startup.
+```sh
+python3 setup.py
+cd node
+java -jar Lavalink.jar
+```
 
-For an existing custom node merge only the relevant settings. Never install two versions of one source or configure auto-download alongside local JARs. Remove Sounds 0.1.0 before adding 0.2.0. Keep lavalink.server.sources.youtube false and plugins.youtube.enabled true. Restart. Rollback by restoring the backup. Keep HTTP and local sources off for untrusted bot input.
+On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## Discord bot connection
+## Bot integration
 
-Same machine, outside containers: host 127.0.0.1, port 2333, secure false, password from generated YAML. Separate containers must use an address reachable from the bot. Same PC and same container are different cases. No Discord token goes into Lavalink. Existing bot must connect to voice, manage queue and submit encoded tracks. bot.mjs is a Node 20+ helper. Use load(query) with LL_PASSWORD and optionally LL_URL. It returns an array of Lavalink track objects. Send the first track's encoded field to your player. Only enqueue user-authorized playlists. Do not let a client library prepend ytsearch: to an existing prefix.
+Send the identifier unchanged to /v4/loadtracks. For Node 20+ see [bot.mjs](bot.mjs). Provide LL_PASSWORD and optionally LL_URL. Your bot handles voice, queueing and playback. Pass supported URLs directly.
 
-## Search routing
+| Identifier | Lookup |
+| --- | --- |
+| sounds:Kesariya Arijit Singh | YouTube Music, YouTube, then SoundCloud fallback |
+| sounds:yt:Kesariya | ytsearch: |
+| sounds:ytm:Kesariya or sounds:myt:Kesariya | ytmsearch: |
+| sounds:sc:Kesariya | scsearch: |
+| sounds:sp:Kesariya | Spotify metadata via spsearch: |
+| sounds:gaana:Kesariya | gnsearch: |
+| sounds:amazon:Kesariya | azsearch: |
+| sounds:pandora:Hello | pdsearch: |
+| sounds:itunes:Hello Adele | Apple India catalog metadata matched to a playback provider |
 
-Plain sounds:Kesariya Arijit Singh tries ytmsearch then ytsearch then scsearch. Set SOUNDS_PROVIDERS to a comma-separated list of search prefixes without colons to customize. Add |268 for an optional duration in seconds. Scores use title and artist, duration and version penalties. Fallback covers lookup only. Up to 256 track references cached for 120 seconds. Forced source aliases forward directly and preserve search lists. Pass supported platform HTTPS links as raw identifiers without a prefix.
+Append a duration in seconds to a smart query, for example `sounds:Hello Adele|295`. The cache holds 256 track references for two minutes. Fallback applies to search. A live audio stream can still fail after a successful lookup.
 
-| Example | Forwarded to | Setup |
-|---|---|---|
-| sounds:yt:Kesariya | ytsearch: | YouTube plugin |
-| sounds:myt:Kesariya or sounds:ytm:Kesariya | ytmsearch: | YouTube Music |
-| sounds:sc:Kesariya | scsearch: | SoundCloud |
-| sounds:gaana:Kesariya | gnsearch: | SlugYZeon |
-| sounds:amazon:Kesariya | amzsearch: | NothingLink |
-| Instagram Reel URL | raw | NothingLink |
-| Bandcamp / Vimeo URL | raw | Lavalink |
-| sounds:sp:Kesariya | spsearch: | LavaSrc Spotify |
-| sounds:apple:Kesariya | amsearch: | LavaSrc Apple Music |
-| sounds:jio:Kesariya | jssearch: | LavaSrc JioSaavn |
-| sounds:pandora:Hello | pdsearch: | NothingLink |
-| sounds:deezer:Hello | dzsearch: | LavaSrc |
-| sounds:tidal:Hello | tdsearch: | LavaSrc |
-| sounds:qobuz:Hello | qbsearch: | LavaSrc |
-| sounds:yandex:Hello | ymsearch: | LavaSrc |
-| sounds:vk:Hello | vksearch: | LavaSrc |
+The AIO build omits NothingLink and Instagram. Additional LavaSrc aliases are disabled until configured with appropriate provider access. Avoid enabling a second Spotify or YouTube handler. See [LavaSrc configuration](https://github.com/topi314/LavaSrc/blob/4.8.3/application.example.yml). Some sources require credentials or subscriptions. Use authorized sources only. Provider lookups may send search terms to third parties including gaana-plugin-api.vercel.app and amazon-plugin-api.vercel.app.
 
-Spotify, Apple, JioSaavn, Pandora and the last five rows are OFF by default. Set credential environment variables in the Lavalink process, enable the matching source in node/application.yml and restart. Spotify requires SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET. Apple uses APPLE_MUSIC_TOKEN. These are metadata mirrors with playback dependent on another audio provider. JioSaavn requires an authorized JIOSAAVN_KEY. Without it enabling the source prevents startup. Pandora uses PANDORA_CSRF and plugins.pandora.enabled. For the other providers add their provider-specific credentials and settings from https://github.com/topi314/LavaSrc/blob/4.8.3/application.example.yml before enabling. Alias availability alone does not grant audio access. For optional webhook logs set DISCORD_WEBHOOK and plugins.nothinglink.webhookEnabled. Search logging stays off.
+## Verification
 
-## Diagnostics and API
+Run `python3 check.py` for a local status snapshot or `python3 check.py --live` to send sample queries. Enter the node password when prompted. The resulting sounds-status.html stays local. Empty results can indicate a disabled source or upstream failure. HTTP 401 means authentication failed. UnknownHostException indicates a DNS problem. Source registration and live playback are separate checks. Live audio was not verified in the build environment due to network failures.
 
-Open a second terminal in the extracted folder. Run python check.py for local health or python check.py --live to send sample lookups to configured sources. Set LL_URL for a remote HTTPS node. Enter password when prompted. Open sounds-status.html for a static status dashboard. Search or track indicates lookup success only. Empty means disabled, missing results or provider failure. Error means inspect server logs. UnknownHostException indicates a DNS issue. 401 means wrong password. Test actual voice output through your bot.
+Authenticated GET endpoints under /v4/sounds include status, routes, filters, lyrics?title=Hello&artist=Adele and radio?artist=Adele. Lyrics use LRCLIB. Radio returns Apple catalog suggestions for the bot to queue. Filters returns eight presets for player updates.
 
-Authenticated GET endpoints use the Lavalink Authorization header.
+## Build and credits
 
-- /v4/info lists installed plugins and source managers.
-- /v4/sounds/status shows counters. /v4/sounds/routes lists aliases, including disabled providers.
-- /v4/sounds/lyrics?title=Hello&artist=Adele requests LRCLIB plain and synced lyrics.
-- /v4/sounds/radio?artist=Adele&exclude=Hello requests artist suggestions from Apple iTunes India. Your bot chooses what to queue.
-- /v4/sounds/filters returns eight presets. Pass one as the filters object in a player update. An empty object resets filters.
+Run `bash build.sh node/Lavalink.jar` with a JDK 21, Python 3.10+ and unzip. Tests cover ranking, Unicode, cache, routing, mock fallback and catalog parsing. The bundler verifies pinned provider downloads before packaging. Copy the rebuilt JAR into the node after stopping it.
 
-Optional catalog mapping for trusted deployments only: set SOUNDS_CATALOG to a UTF-8 TSV file of lowercase IDs and owned HTTPS audio URLs separated by a tab. sounds:catalog:demo redirects to the configured demo URL. Requires an appropriate URL source. The general HTTP source is off by default. Do not enable unrestricted URL loading for untrusted clients. No CDN hosting or audio downloads included.
-
-## Verification and build
-
-The fresh installer and five plugins started on Java 21. Registration, authenticated routes, routing tests, mock fallback, caching, ranking and the diagnostic report passed. Live YouTube, YTM and SoundCloud searches hit DNS failures here. Gaana and Amazon searches were empty. No live voice, paid-source access, lyrics, recommendations, webhook delivery or external catalog playback verified. This package does not include a hosted management panel, a cipher server or native implementations of the third-party sources.
-
-Rebuild on Linux with JDK 21, unzip and zip using bash build.sh node/Lavalink.jar. The build runs Check before packaging. Restart with the newly built JAR copied into node/plugins.
+Provider code comes from [youtube-source 1.18.2](https://github.com/lavalink-devs/youtube-source/tree/1.18.2), [LavaSrc 4.8.3](https://github.com/topi314/LavaSrc/tree/4.8.3) and [SlugYZeon 4.4.7](https://github.com/xylen-py/SlugYZeon/tree/4.4.7). See [licenses](notices/). Their plugin descriptors are replaced by a single Spring configuration.

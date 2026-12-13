@@ -9,7 +9,7 @@ final class Routes {
     static final Map<String,String> prefixes=Map.ofEntries(
       Map.entry("yt","ytsearch"), Map.entry("ytm","ytmsearch"), Map.entry("myt","ytmsearch"),
       Map.entry("sc","scsearch"),Map.entry("sp","spsearch"),Map.entry("apple","amsearch"),
-      Map.entry("jio","jssearch"),Map.entry("gaana","gnsearch"),Map.entry("amazon","amzsearch"),
+      Map.entry("jio","jssearch"),Map.entry("gaana","gnsearch"),Map.entry("amazon","azsearch"),
       Map.entry("pandora","pdsearch"),Map.entry("deezer","dzsearch"),Map.entry("tidal","tdsearch"),
       Map.entry("qobuz","qbsearch"),Map.entry("yandex","ymsearch"),Map.entry("vk","vksearch"));
     final Map<String,String> library=new LinkedHashMap<>();

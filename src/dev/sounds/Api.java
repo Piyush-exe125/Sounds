@@ -21,7 +21,7 @@ public class Api {
      "misses",core.misses.sum(),"cacheHits",core.hits.sum(),"sourceErrors",core.failures.sum());
  }
  @GetMapping("/routes")
- public Object routes(){return Map.of("aliases",Routes.prefixes,"catalog",core.routes.library.keySet());}
+ public Object routes(){return Map.of("catalogSearch","sounds:itunes:","aliases",Routes.prefixes,"catalog",core.routes.library.keySet());}
  @GetMapping("/filters")
  public Object filters(){
    return Map.of("karaoke",Map.of("karaoke",Map.of("level",1.0,"monoLevel",1.0,"filterBand",220,"filterWidth",100)),

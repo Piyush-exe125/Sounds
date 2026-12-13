@@ -5,7 +5,8 @@ import com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager;
 import com.sedmelluq.discord.lavaplayer.source.AudioSourceManager;
 import com.sedmelluq.discord.lavaplayer.track.*;
 public class Check {
- public static void main(String[] args){
+ public static void main(String[] args) throws Exception {
+   if(!"Test Author|123".equals(AppleCatalog.match("{\"results\":[{\"trackName\":\"Test\",\"artistName\":\"Author\",\"trackTimeMillis\":123000}]}")))throw new AssertionError();
    if(Sounds.score("Kesariya Arijit","Kesariya","Arijit",240,241000)!=115 ||
       Sounds.score("Kesariya","Kesariya cover","artist",0,0)!=70 ||
       Sounds.score("केसरिया","केसरिया","गायक",0,0)!=100 ||

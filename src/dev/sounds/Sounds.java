@@ -42,7 +42,8 @@ public class Sounds implements AudioSourceManager {
         if(ref.identifier==null||!ref.identifier.startsWith("sounds:"))return null;
         String raw=ref.identifier.substring(7).strip();
         if(raw.isBlank()||raw.length()>240)return AudioReference.NO_TRACK;
-        String target=routes.resolve(raw);
+        boolean apple=raw.startsWith("itunes:");
+        String target=apple?null:routes.resolve(raw);
         if(target!=null){
             if(target.isEmpty())return AudioReference.NO_TRACK;
             redirects.increment();
@@ -51,7 +52,9 @@ public class Sounds implements AudioSourceManager {
         searches.increment();
         Entry old=cache.get(raw);
         if(old!=null&&old.expires()>System.nanoTime()){hits.increment();return old.track().makeClone();}
-        String[] fields=raw.split("[|]",2);
+        String metadata=apple?AppleCatalog.search(raw.substring(7).strip()):raw;
+        if(metadata==null){misses.increment();return AudioReference.NO_TRACK;}
+        String[] fields=metadata.split("[|]",2);
         String q=fields[0].strip();
         if(words(q).isEmpty())return AudioReference.NO_TRACK;
         long seconds=fields.length==2&&fields[1].matches("[0-9]{1,5}")?Long.parseLong(fields[1]):0;

@@ -1,67 +1,69 @@
+# Sounds 0.2.0 AIO | Lavalink 4.1.1 | Java 21
+# Install only plugins/Sounds-0.2.0.jar (AIO build).
+# Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
+# For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:
-  address: 127.0.0.1
-  port: 2333
+  address: "${SERVER_ADDRESS:127.0.0.1}"
+  port: ${SERVER_PORT:2333}
+
 lavalink:
   server:
+    # Keep private. Use this same password in your bot.
     password: "${LAVALINK_SERVER_PASSWORD}"
     sources:
-      youtube: false
+      youtube: false  # Disable legacy source. The bundled plugin handles YT and YTM.
       soundcloud: true
       bandcamp: true
-      twitch: false
       vimeo: true
+      twitch: false
       http: false
       local: false
+    filters:
+      volume: true
+      equalizer: true
+      karaoke: true
+      timescale: true
+      tremolo: true
+      vibrato: true
+      distortion: true
+      rotation: true
+      channelMix: true
+      lowPass: true
+
 plugins:
   youtube:
     enabled: true
     allowSearch: true
-  lavasrc:
-    providers:
-      - 'ytsearch:"%ISRC%"'
-      - 'ytmsearch:%QUERY%'
-      - 'ytsearch:%QUERY%'
-      - 'scsearch:%QUERY%'
+  slugyzeon:
     sources:
-      spotify: false
+      spotify: true
+      gaana: true
+      amazonmusic: true
+      pandora: true
+      youtube: false
+    providers:
+      - "ytmsearch:%QUERY%"
+      - "ytsearch:%QUERY%"
+      - "scsearch:%QUERY%"
+  lavasrc:
+    sources:
+      spotify: false  # Already handled by SlugYZeon.
+      youtube: false
       applemusic: false
       jiosaavn: false
       deezer: false
       tidal: false
       qobuz: false
-      yandexmusic: false
       vkmusic: false
-      youtube: false
-    spotify:
-      clientId: "${SPOTIFY_CLIENT_ID:}"
-      clientSecret: "${SPOTIFY_CLIENT_SECRET:}"
-      countryCode: IN
-    applemusic:
-      countryCode: IN
-      mediaAPIToken: "${APPLE_MUSIC_TOKEN:}"
-    jiosaavn:
-      decryption:
-        secretKey: "${JIOSAAVN_KEY:}"
-  slugyzeon:
-    sources:
-      gaana: true
-      amazonmusic: false
-      spotify: false
-      pandora: false
-      youtube: false
-  amazonmusic:
-    enabled: true
-    providers: ["ytsearch:%QUERY%"]
-  instagram:
-    enabled: true
-  pandora:
+      yandexmusic: false
+    providers:
+      - "ytmsearch:%QUERY%"
+      - "ytsearch:%QUERY%"
+      - "scsearch:%QUERY%"
+
+logging:
+  level:
+    root: INFO
+    lavalink: INFO
+  request:
     enabled: false
-    preferTokenApi: false
-    tokenApiUrl: ""
-    csrfToken: "${PANDORA_CSRF:}"
-    providers: ["ytsearch:%QUERY%"]
-  nothinglink:
-    webhookEnabled: false
-    webhookUrl: "${DISCORD_WEBHOOK:}"
-    logTrackEvents: true
-    logSearchEvents: false

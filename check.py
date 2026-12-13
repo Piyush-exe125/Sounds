@@ -22,7 +22,7 @@ except Exception as e:
 rows={'Lavalink':info['version']['semver'],'Sources':', '.join(info['sourceManagers']),
       'Plugins':', '.join(p['name']+' '+p['version'] for p in info['plugins']),**status}
 if '--live' in sys.argv:
-    for tag in ['yt','ytm','sc','gaana','amazon','sp','apple','jio','pandora','deezer','tidal','qobuz','vk','yandex']:
+    for tag in ['yt','ytm','itunes','sc','gaana','amazon','sp','apple','jio','pandora','deezer','tidal','qobuz','vk','yandex']:
         try:
             result=read('loadtracks?'+urllib.parse.urlencode({'identifier':'sounds:'+tag+':Kesariya Arijit Singh'}))
             kind=result['loadType']

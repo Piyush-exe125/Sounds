@@ -4,7 +4,7 @@ export function identifier(input) {
   if(!q) throw Error('Empty request');
   if(/^https:\/\//i.test(q))return q;
   if(/^(sounds|[a-z]{1,12}search):/.test(q))return q;
-  if(/^(yt|myt|ytm|sc|gaana|amazon|sp|jio|apple|deezer|tidal|qobuz|pandora|catalog|yandex|vk):/i.test(q))return 'sounds:'+q;
+  if(/^(itunes|yt|myt|ytm|sc|gaana|amazon|sp|jio|apple|deezer|tidal|qobuz|pandora|catalog|yandex|vk):/i.test(q))return 'sounds:'+q;
   return 'sounds:'+q.replaceAll('|',' ');
 }
 export async function load(input){
