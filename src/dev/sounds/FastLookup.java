@@ -72,11 +72,14 @@ final class FastLookup {
     }
     // Delay secondary work until the preferred provider is slow or returns no strong result.
     <T> T first(List<String> order,int grace,Function<String,T> task,ToIntFunction<T> score,int target){
+        return first(order,grace,task,score,target,4500);
+    }
+    <T> T first(List<String> order,int grace,Function<String,T> task,ToIntFunction<T> score,int target,int budgetMs){
         if(order.isEmpty()||Thread.currentThread().isInterrupted())return null;
         if(Boolean.TRUE.equals(inside.get()))return null;
         var queue=new ExecutorCompletionService<T>(workers);
         var pending=new ArrayList<Future<T>>();
-        long end=System.nanoTime()+MILLISECONDS.toNanos(4500),next=0;
+        long end=System.nanoTime()+MILLISECONDS.toNanos(budgetMs),next=0;
         int index=0,active=0,high=Integer.MIN_VALUE;
         T best=null;
         try{

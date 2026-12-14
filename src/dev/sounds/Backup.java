@@ -11,11 +11,20 @@ final class Backup {
         t=t.replaceAll("(?iu)\\s+(?:official (?:music )?video|full video song|lyrical video|official audio)$","").strip();
         return t.isBlank()?input:t;
     }
+    static String credited(String raw){
+        String[] parts=raw.split("[|•]",3);
+        if(parts.length<2)return "";
+        String[] names=parts[1].strip().split("(?iu)\\s+(?:feat(?:uring)?[.]?|ft[.]?|x|&|with)\\s+|,\\s*");
+        if(names.length<2||names[0].isBlank()||names[0].length()>55)return "";
+        return names[0].strip();
+    }
     static InternalAudioTrack select(Sounds core,AudioTrackInfo wanted,Set<String> tried,boolean mirror,boolean resume){
         String full=mirror?Mirror.clean(wanted.title):title(wanted.title);
         if(Sounds.words(full).isEmpty())return null;
         String artist=Objects.toString(wanted.author,"").replaceAll("(?i) - topic$","").strip();
         var queries=new LinkedHashSet<String>();
+        String credit=mirror?"":credited(wanted.title);
+        if(!credit.isBlank())queries.add(full+" "+credit);
         queries.add(mirror?Mirror.query(wanted):(full+" "+artist).strip());
         queries.add(full);
         String shortName=full.split("\\s+(?:-|–|:)\\s+",2)[0].strip();
@@ -44,7 +53,7 @@ final class Backup {
                 if(points>high){high=points;best=t;}
             }
             return best;
-        },t->1,1);
+        },t->1,1,resume?4500:11000);
     }
     static int rank(String title,String artist,AudioTrackInfo want,AudioTrackInfo got,boolean resume){
         if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
@@ -55,6 +64,10 @@ final class Backup {
         var performer=Sounds.words(artist);
         performer.removeAll(Set.of("official","music","records","topic","channel","the"));
         boolean sameArtist=!performer.isEmpty()&&Sounds.words(got.title+" "+got.author).containsAll(performer);
+        var credit=Sounds.words(credited(want.title));
+        boolean creditedArtist=!credit.isEmpty()&&Sounds.words(Objects.toString(got.author,"")).containsAll(credit);
+        if(creditedArtist&&!sameArtist&&!tokens.equals(found))return -1;
+        if(creditedArtist)sameArtist=true;
         if(resume&&!sameArtist)return -1;
         var all=Sounds.words(got.title+" "+got.author);
         if(Collections.disjoint(found,tokens))return -1;

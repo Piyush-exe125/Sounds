@@ -17,7 +17,7 @@ for name,(url,sha) in assets.items():
             target.write_bytes(response.read())
     if hashlib.sha256(target.read_bytes()).hexdigest()!=sha:
         sys.exit("Invalid provider hash: "+name)
-with z.ZipFile('Sounds-0.5.2.jar','w',8) as f:
+with z.ZipFile('Sounds-0.5.3.jar','w',8) as f:
  for path in [cache/n for n in assets]:
   with z.ZipFile(path) as src:
    for name in src.namelist():

@@ -12,6 +12,13 @@ final class CheckResume {
         e.getAudioBuffer().consume(new ImmutableAudioFrame(ms,format.silenceBytes(),100,format));
     }
     static void test()throws Exception{
+        var want=new AudioTrackInfo("Gani (Official Video) | Akhil Feat Manni Sandhu | Speed Records",
+            "Speed Records",277000,"yt",false,null);
+        var match=new AudioTrackInfo("Gani","Manni Sandhu, Akhil",267000,"gn",false,null);
+        var wrong=new AudioTrackInfo("Gani","Someone Else",267000,"wrong",false,null);
+        if(!Backup.credited(want.title).equals("Akhil")||
+            Backup.rank(Backup.title(want.title),want.author,want,match,false)<60||
+            Backup.rank(Backup.title(want.title),want.author,want,wrong,false)>=60)throw new AssertionError("artist credits");
         var m=new DefaultAudioPlayerManager();
         var core=new Sounds();
         try{

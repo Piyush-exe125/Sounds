@@ -88,8 +88,16 @@ final class Recovery extends DelegatedAudioTrack {
             if(Thread.currentThread().isInterrupted()||attempt.stopping())throw new InterruptedException();
             if(next==null){
                 Mirror.log.info("Sounds recovery no match providersTried={} resume={}",tried,resume);
-                // Always try the requested track if no replacement was available during cooldown.
-                if(original==null){attempt.play(primary);core.success(first);return;}
+                if(original==null){
+                    // A cooldown can be specific to another video. Account for this probe, too.
+                    core.attempts.computeIfAbsent(first,k->new java.util.concurrent.atomic.LongAdder()).increment();
+                    try{attempt.play(primary);core.success(first);return;}
+                    catch(Exception e){
+                        if(cancelled(e)||attempt.stopping()||attempt.started()||getInfo().isStream)throw e;
+                        core.failed(first,login(e));
+                        throw e;
+                    }
+                }
                 break;
             }
             long point=attempt.position();
