@@ -1,10 +1,16 @@
-# Sounds 0.5.0 · Lavalink AIO
+# Sounds 0.5.1 · Lavalink AIO
 
 One plugin JAR for Lavalink 4.1.1. Tested on Java 21. Remove the old 0.2.0 file before starting the new node.
 
-[Download Sounds-0.5.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.5.0.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.5.1.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.5.1.jar) · [Configuration](application.example.yml)
 
-## What's new in 0.5.0
+## 0.5.1 playback recovery
+
+Replace the old plugins.youtube.clients array with [MUSIC, WEB, MWEB, WEBEMBEDDED, ANDROID_VR] and remove old clientOptions overrides when using this preset. The example omits iOS and TV clients. The underlying YouTube service can still reject a request. The plugin tries distinct providers using the full and cleaned title. YouTube and YouTube Music share a playback engine.
+
+Look for Sounds recovery in the node log. A positive resumeMs means a seek was requested, not that Discord received audio. Seekable mid-song retries require matching metadata and durations within three seconds. A different edit can still have timing drift. No automatic retry on cancellation or live streams.
+
+## Audio and discovery in 0.5.0
 
 Both YAML presets use Opus quality 10 and HIGH resampling. No effect is enabled by default. Source quality, voice bitrate and network conditions still matter. To reduce sudden volume changes, send the following JSON in the Lavalink player PATCH after creating the player.
 
@@ -35,7 +41,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.5.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.5.1.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -52,7 +58,7 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 0.5.0
+## YouTube mirrors in 0.5.1
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 
@@ -72,7 +78,7 @@ Run CheckSpeed with LavaPlayer on the build classpath for simulated slow search,
 
 Use the new configuration. Under lavalink.server.sources set youtube and soundcloud to false. Under plugins.sounds set managedSoundcloud to true. This registers SoundCloud after Sounds so direct scsearch requests can recover. Leave plugins.youtube.enabled true. Re-search queued songs after upgrading because existing encoded tracks keep their former handler.
 
-Melo can send ytmsearch:Khat, ytsearch:Khat and scsearch:aarzu directly. A failed SoundCloud batch with unsupported formats triggers up to three individual lookups. On a failed search Sounds tries alternate engines. For supported encoded search results the source name becomes sounds. Before any audio is emitted, playback may switch to a matching recording on another provider, at most twice. Other URLs, already playing tracks, live streams and non-encodable results do not get this protection. A replacement may be a different recording. Avoid duplicates by disabling bot-side retries for the same exception.
+Melo can send ytmsearch:Khat, ytsearch:Khat and scsearch:aarzu directly. A failed SoundCloud batch with unsupported formats triggers up to three individual lookups. On a failed search Sounds tries alternate engines. For supported encoded search results the source name becomes sounds. Playback may switch to a matching recording on another provider at most twice. Direct URLs outside supported handlers, live streams and non-encodable results do not get this protection. A replacement may be a different recording. Avoid duplicates by disabling bot-side retries for the same exception.
 
 - SOUNDS_RECOVERY defaults to gnsearch,scsearch,ytmsearch. YouTube and YouTube Music count as one engine. Only add jssearch or dzsearch after configuring provider access.
 - SOUNDS_PROVIDERS sets the smart search order. Default is ytmsearch,gnsearch,scsearch.

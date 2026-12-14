@@ -1,0 +1,69 @@
+package dev.sounds;
+
+import com.sedmelluq.discord.lavaplayer.track.*;
+import java.util.*;
+import java.util.regex.Pattern;
+
+final class Backup {
+    private static final Pattern LABEL=Pattern.compile("(?iu)\\s*[\\[(](?:official|full video|lyric|audio|video|visuali[sz]er|4k|hd)[^\\])]*[\\])]");
+    static String title(String input){
+        String t=LABEL.matcher(input).replaceAll(" ").split("\\s+[|•]\\s+",2)[0].strip();
+        t=t.replaceAll("(?iu)\\s+(?:official (?:music )?video|full video song|lyrical video|official audio)$","").strip();
+        return t.isBlank()?input:t;
+    }
+    static InternalAudioTrack select(Sounds core,AudioTrackInfo wanted,Set<String> tried,boolean mirror,boolean resume){
+        String full=mirror?Mirror.clean(wanted.title):title(wanted.title);
+        if(Sounds.words(full).isEmpty())return null;
+        String artist=Objects.toString(wanted.author,"").replaceAll("(?i) - topic$","").strip();
+        var queries=new LinkedHashSet<String>();
+        queries.add(mirror?Mirror.query(wanted):(full+" "+artist).strip());
+        queries.add(full);
+        String shortName=full.split("\\s+(?:-|–|:)\\s+",2)[0].strip();
+        if(!shortName.isBlank())queries.add(shortName);
+        var order=core.recovery.stream().filter(p->!tried.contains(Sounds.engines.get(p))&&!core.cooling(Sounds.engines.get(p))).toList();
+        var jobs=new ArrayList<String>();
+        for(String q:queries)for(String engine:order)jobs.add(engine+":"+q);
+        return core.fast.first(jobs,180,job->{
+            int split=job.indexOf(':');
+            String prefix=job.substring(0,split);
+            String query=job.substring(split+1);
+            String engine=Sounds.engines.get(prefix);
+            if(Thread.currentThread().isInterrupted())return null;
+            var item=core.lookup(core.manager,prefix,query);
+            InternalAudioTrack best=null;
+            int high=59;
+            for(var candidate:Sounds.tracks(item).stream().limit(12).toList()){
+                if(!(candidate instanceof InternalAudioTrack t)||t instanceof Recovery||t instanceof Mirror||
+                   t.getSourceManager()==null||!engine.equals(t.getSourceManager().getSourceName()))continue;
+                var i=t.getInfo();
+                if(i.isStream||i.title==null||i.title.isBlank())continue;
+                long delta=Math.abs(wanted.length-i.length);
+                if(resume&&(!t.isSeekable()||i.length<=0||wanted.length<=0||delta>3000))continue;
+                if(wanted.length>0&&i.length>0&&delta>15000)continue;
+                int points=mirror?Mirror.rank(wanted,i):rank(full,artist,wanted,i,resume);
+                if(points>high){high=points;best=t;}
+            }
+            return best;
+        },t->1,1);
+    }
+    static int rank(String title,String artist,AudioTrackInfo want,AudioTrackInfo got,boolean resume){
+        if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
+        var tokens=Sounds.words(title);
+        var found=Sounds.words(got.title);
+        for(String variant:List.of("cover","remix","slowed","reverb","karaoke","live","sped","instrumental","nightcore","lofi"))
+            if(found.contains(variant)&&!tokens.contains(variant))return -1;
+        var performer=Sounds.words(artist);
+        performer.removeAll(Set.of("official","music","records","topic","channel","the"));
+        boolean sameArtist=!performer.isEmpty()&&Sounds.words(got.title+" "+got.author).containsAll(performer);
+        if(resume&&!sameArtist)return -1;
+        var all=Sounds.words(got.title+" "+got.author);
+        if(Collections.disjoint(found,tokens))return -1;
+        boolean exact=tokens.equals(found);
+        if(!exact&&!sameArtist&&!all.containsAll(tokens))return -1;
+        if(!exact&&!sameArtist&&tokens.size()<2)return -1;
+        if(!sameArtist&&(want.length<=0||got.length<=0||Math.abs(want.length-got.length)>4000))return -1;
+        int similarity=Sounds.score(title,got.title,got.author,0,0);
+        if(similarity<(resume?90:70))return -1;
+        return similarity+(sameArtist?20:0)+(exact?10:0);
+    }
+}

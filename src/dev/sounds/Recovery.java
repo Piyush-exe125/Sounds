@@ -36,6 +36,12 @@ final class Recovery extends DelegatedAudioTrack {
     public void process(LocalAudioTrackExecutor executor)throws Exception {
         run(new Attempt(){
             public boolean started(){return executor.getAudioBuffer().hasReceivedFrames()||executor.getPosition()>0;}
+            public boolean stopping(){return executor.getState()==AudioTrackState.STOPPING;}
+            public long position(){return executor.getPosition();}
+            public void seek(long ms){
+                executor.getAudioBuffer().clear();
+                executor.setPosition(ms);
+            }
             public void play(InternalAudioTrack track)throws Exception {
                 track.setUserData(getUserData());
                 processDelegate(track,executor);
@@ -46,6 +52,9 @@ final class Recovery extends DelegatedAudioTrack {
     }
     interface Attempt {
         boolean started();
+        default boolean stopping(){return false;}
+        default long position(){return -1;}
+        default void seek(long ms){throw new UnsupportedOperationException();}
         void play(InternalAudioTrack track)throws Exception;
     }
     void run(Attempt attempt)throws Exception {
@@ -53,10 +62,12 @@ final class Recovery extends DelegatedAudioTrack {
         String first=primary.getSourceManager().getSourceName();
         Exception original=null;
         InternalAudioTrack current=primary;
+        boolean resume=false;
         for(int n=0;n<3;n++){
             String name=current.getSourceManager().getSourceName();
             tried.add(name);
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+            if(attempt.stopping())return;
             if(n==0&&!core.cooling(first)||n>0){
                 core.attempts.computeIfAbsent(name,k->new java.util.concurrent.atomic.LongAdder()).increment();
                 try{
@@ -64,19 +75,29 @@ final class Recovery extends DelegatedAudioTrack {
                     core.success(name);
                     return;
                 }catch(Exception e){
-                    if(cancelled(e)||attempt.started()||getInfo().isStream)throw e;
+                    if(cancelled(e)||attempt.stopping()||getInfo().isStream)throw e;
+                    resume=attempt.started();
+                    if(resume&&(!primary.isSeekable()||attempt.position()<0||getInfo().length<=0||
+                            attempt.position()>=getInfo().length-3000))throw e;
                     core.failed(name,login(e));
                     if(original==null)original=e;
                 }
             }
             if(n==2)break;
-            var next=originalInfo==null?core.alternative(getInfo(),tried):core.alternative(originalInfo,tried,true);
+            var next=Backup.select(core,originalInfo==null?getInfo():originalInfo,tried,originalInfo!=null,resume);
+            if(Thread.currentThread().isInterrupted()||attempt.stopping())throw new InterruptedException();
             if(next==null){
+                Mirror.log.info("Sounds recovery no match providersTried={} resume={}",tried,resume);
                 // Always try the requested track if no replacement was available during cooldown.
                 if(original==null){attempt.play(primary);core.success(first);return;}
                 break;
             }
-            if(originalInfo!=null)Mirror.log.info("Mirror retry provider={}",next.getSourceManager().getSourceName());
+            long point=attempt.position();
+            if(resume){
+                if(point<0||point>=next.getInfo().length-1000)throw original;
+                attempt.seek(point);
+            }
+            Mirror.log.info("Sounds recovery from={} to={} resumeMs={}",name,next.getSourceManager().getSourceName(),resume?point:0);
             current=next;
             core.retries.increment();
         }

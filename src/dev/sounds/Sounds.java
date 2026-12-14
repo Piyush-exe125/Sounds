@@ -126,26 +126,7 @@ public class Sounds implements AudioSourceManager {
         return alternative(wanted,tried,false);
     }
     InternalAudioTrack alternative(AudioTrackInfo wanted,Set<String> tried,boolean mirror){
-        String title=mirror?Mirror.clean(wanted.title):wanted.title.replaceAll("(?i)\\s*[(\\[](official|lyrics|audio|video)[^)\\]]*[)\\]]","").strip();
-        if(words(title).isEmpty())return null;
-        String query=mirror?Mirror.query(wanted):title+" "+wanted.author.replaceAll("(?i) - topic$","");
-        var order=recovery.stream().filter(p->!tried.contains(engines.get(p))&&!cooling(engines.get(p))).toList();
-        return fast.first(order,180,prefix->{
-            String engine=engines.get(prefix);
-            var item=lookup(manager,prefix,query);
-            if(item==null&&!query.equals(title)&&!Thread.currentThread().isInterrupted())item=lookup(manager,prefix,title);
-            InternalAudioTrack best=null; int high=59;
-            for(var candidate:tracks(item).stream().limit(12).toList()){
-                if(!(candidate instanceof InternalAudioTrack t)||t instanceof Recovery||t.getInfo().isStream||
-                    !engine.equals(t.getSourceManager().getSourceName()))continue;
-                var i=t.getInfo();
-                if(wanted.length>0&&i.length>0&&Math.abs(wanted.length-i.length)>15000)continue;
-                if(score(title,i.title,"",0,0)<60)continue;
-                int points=mirror?Mirror.rank(wanted,i):score(query,i.title,i.author,wanted.length/1000,i.length);
-                if(points>high){best=t;high=points;}
-            }
-            return best;
-        },t->1,1);
+        return Backup.select(this,wanted,tried,mirror,false);
     }
     AudioItem routed(AudioPlayerManager m,String prefix,String query){
         if(query.isBlank()||query.length()>500)return AudioReference.NO_TRACK;

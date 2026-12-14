@@ -1,0 +1,52 @@
+package dev.sounds;
+
+import java.io.IOException;
+import java.util.concurrent.*;
+import com.sedmelluq.discord.lavaplayer.player.DefaultAudioPlayerManager;
+import com.sedmelluq.discord.lavaplayer.track.*;
+import com.sedmelluq.discord.lavaplayer.track.playback.*;
+
+final class CheckResume {
+    static void frame(LocalAudioTrackExecutor e,long ms)throws InterruptedException{
+        var format=com.sedmelluq.discord.lavaplayer.format.StandardAudioDataFormats.DISCORD_OPUS;
+        e.getAudioBuffer().consume(new ImmutableAudioFrame(ms,format.silenceBytes(),100,format));
+    }
+    static void test()throws Exception{
+        var m=new DefaultAudioPlayerManager();
+        var core=new Sounds();
+        try{
+            new Bind(core).configure(m);
+            m.registerSourceManager(core);
+            var ready=new CountDownLatch(1);
+            var primary=new CheckPlayback.Song(new CheckPlayback.Fake("youtube")){
+                public void process(LocalAudioTrackExecutor e)throws Exception{
+                    frame(e,42000);
+                    if(!ready.await(4,TimeUnit.SECONDS))throw new AssertionError("first frame");
+                    throw new IOException("MPEG decode error");
+                }
+            };
+            var alternate=new CheckPlayback.Fake("gaana"){
+                public AudioItem loadItem(com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager a,AudioReference r){
+                    return new CheckPlayback.Song(this){
+                        public void process(LocalAudioTrackExecutor e)throws Exception{
+                            long[] seek={-1};
+                            e.executeProcessingLoop(()->frame(e,seek[0]+20),pos->seek[0]=pos,false);
+                        }
+                    };
+                }
+            };
+            m.registerSourceManager(alternate);
+            var player=m.createPlayer();
+            player.playTrack(new Recovery(core,primary));
+            var first=player.provide(4,TimeUnit.SECONDS);
+            ready.countDown();
+            var next=player.provide(5,TimeUnit.SECONDS);
+            if(first==null||first.getTimecode()!=42000||next==null||next.getTimecode()!=42020)
+                throw new AssertionError("resume timestamp "+(next==null?"missing":next.getTimecode()));
+            player.destroy();
+            if(!Recovery.login(new IOException("Sign in to confirm you’re not a bot")))throw new AssertionError();
+            if(!Backup.title("Dhun (Official Video) | Film").equals("Dhun"))throw new AssertionError();
+            System.out.println("MPEG failure after 42000ms recovered at 42020ms");
+        }finally{m.shutdown();}
+    }
+}

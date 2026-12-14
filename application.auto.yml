@@ -21,7 +21,7 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.5.0}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.5.1}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
@@ -65,65 +65,14 @@ plugins:
     allowSearch: true
     allowDirectPlaylistIds: true
     allowDirectVideoIds: true
-    clients: [MUSIC, WEB, MWEB, WEBEMBEDDED, ANDROID, ANDROID_MUSIC, ANDROID_VR, IOS, TV, TVHTML5_SIMPLY]
-    clientOptions:
-      MUSIC:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      WEB:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      MWEB:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      WEBEMBEDDED:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      ANDROID:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      ANDROID_MUSIC:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      ANDROID_VR:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      IOS:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      TV:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
-      TVHTML5_SIMPLY:
-        playback: true
-        playlistLoading: true
-        searching: true
-        videoLoading: true
+    clients: [MUSIC, WEB, MWEB, WEBEMBEDDED, ANDROID_VR]
     oauth:
       enabled: ${YT_OAUTH_ENABLED:false}
       refreshToken: "${YT_REFRESH_TOKEN:}"
       skipInitialization: true
     remoteCipher:
       url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/0.5.0"
+      userAgent: "Sounds/0.5.1"
   slugyzeon:
     sources:
       spotify: true
