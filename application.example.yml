@@ -1,5 +1,5 @@
-# Sounds 0.7.0 AIO | Lavalink 4.1.1 | Java 21
-# Install only plugins/Sounds-0.7.0.jar (AIO build).
+# Sounds 0.7.1 AIO | Lavalink 4.1.1 | Java 21
+# Install only plugins/Sounds-0.7.1.jar (AIO build).
 # Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
 # For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:

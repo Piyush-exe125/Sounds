@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.LongAdder;
 public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
+    final LongAdder videoRetries=new LongAdder(),videoMatches=new LongAdder();
     final LongAdder started=new LongAdder();
     final Master.Metrics metrics=new Master.Metrics();
     final Meter.Stats meter=new Meter.Stats();
@@ -236,9 +237,7 @@ public class Sounds implements AudioSourceManager {
             for(var src:m.getSourceManagers()){
                 if(src!=this&&"youtube".equals(src.getSourceName())){
                     redirects.increment();
-                    var item=ref.identifier.contains("list=")&&ref.identifier.length()<512
-                        ?fast.cached(ref.identifier,()->src.loadItem(m,ref)):src.loadItem(m,ref);
-                    return item==null?AudioReference.NO_TRACK:wrapResult(item);
+                    return VideoLookup.load(this,m,ref,src);
                 }
             }
             return null;

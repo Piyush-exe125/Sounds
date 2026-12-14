@@ -30,7 +30,8 @@ final class CheckPlayback {
     }
     static class Song extends BaseAudioTrack {
         final Fake src;
-        Song(Fake source){super(new AudioTrackInfo("Khat","Singer",240000,"id",false,"https://example.org"));src=source;}
+        Song(Fake source){this(source,"id");}
+        Song(Fake source,String id){super(new AudioTrackInfo("Khat","Singer",240000,id,false,"https://example.org"));src=source;}
         public AudioSourceManager getSourceManager(){return src;}
         public void process(LocalAudioTrackExecutor executor)throws Exception{
             if(src.name.equals("youtube"))throw new IOException("This video requires login.");
@@ -40,7 +41,37 @@ final class CheckPlayback {
         }
         protected AudioTrack makeShallowClone(){return new Song(src);}
     }
+    static void testLookup()throws Exception{
+        var core=new Sounds();
+        var manager=new DefaultAudioPlayerManager();
+        try{
+            new Bind(core).configure(manager);
+            manager.registerSourceManager(core);
+            var youtube=new Fake("youtube"){
+                public AudioItem loadItem(AudioPlayerManager m,AudioReference ref){
+                    if(ref.identifier.startsWith("https:"))throw new IllegalStateException("This video requires login.");
+                    return new BasicAudioPlaylist("search",List.of(new Song(this,"wrong000001"),new Song(this,"abcdefghijk")),null,true);
+                }
+            };
+            manager.registerSourceManager(youtube);
+            manager.registerSourceManager(new Fake("gaana"));
+            String link="https://www.youtube.com/watch?v=abcdefghijk";
+            var track=(Recovery)core.loadItem(manager,new AudioReference(link,null));
+            if(!track.getIdentifier().equals("abcdefghijk"))throw new AssertionError("incorrect result");
+            var player=manager.createPlayer();
+            player.playTrack(track);
+            if(player.provide(4,java.util.concurrent.TimeUnit.SECONDS)==null)throw new AssertionError("no backup frame");
+            player.destroy();
+            for(String url:List.of(link+"&list=RDabcdefghijk","https://youtu.be/zzzzzzzzzzz")){
+                try{core.loadItem(manager,new AudioReference(url,null));throw new AssertionError("wrong ID or playlist");}
+                catch(IllegalStateException expected){}
+            }
+            if(core.videoRetries.sum()!=2||core.videoMatches.sum()!=1)throw new AssertionError();
+            System.out.println("Video lookup failure -> exact second match -> backup audio passed, rejected wrong ID and preserved playlist failure");
+        }finally{manager.shutdown();}
+    }
     static void test()throws Exception{
+        testLookup();
         var core=new Sounds();
         var m=new DefaultAudioPlayerManager();
         try{
