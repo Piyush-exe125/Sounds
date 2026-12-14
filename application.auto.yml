@@ -21,7 +21,7 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.5.1}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.5.2}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
@@ -65,14 +65,13 @@ plugins:
     allowSearch: true
     allowDirectPlaylistIds: true
     allowDirectVideoIds: true
-    clients: [MUSIC, WEB, MWEB, WEBEMBEDDED, ANDROID_VR]
     oauth:
       enabled: ${YT_OAUTH_ENABLED:false}
       refreshToken: "${YT_REFRESH_TOKEN:}"
       skipInitialization: true
     remoteCipher:
       url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/0.5.1"
+      userAgent: "Sounds/0.5.2"
   slugyzeon:
     sources:
       spotify: true
