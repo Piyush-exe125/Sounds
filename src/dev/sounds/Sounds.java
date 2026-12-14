@@ -12,6 +12,7 @@ public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
     final LongAdder started=new LongAdder();
+    final Master.Metrics metrics=new Master.Metrics();
     final Meter.Stats meter=new Meter.Stats();
     boolean monitoring=true,autoRecovery=true,midTrackRecovery=true,healthCheck=true;
     String mode="ultra";
@@ -30,7 +31,7 @@ public class Sounds implements AudioSourceManager {
     static final Set<String> direct=Set.of("scsearch","ytsearch","ytmsearch","gnsearch","azsearch","spsearch","pdsearch",
         "jssearch","dzsearch","amsearch","tdsearch","qbsearch","ymsearch","vksearch");
     int qualityRank(String prefix,String query,AudioTrackInfo got,int base){
-        if(!mode.equals("ultra")||base<50)return base;
+        if(!(mode.equals("ultra")||mode.equals("ultrapro"))||base<50)return base;
         var title=words(got.title);
         var requested=words(query);
         int bonus=0;
@@ -38,6 +39,12 @@ public class Sounds implements AudioSourceManager {
         if(got.isrc!=null&&!got.isrc.isBlank())bonus+=2;
         for(String tag:List.of("sped","nightcore","reverb","karaoke","remix","slowed","cover","instrumental","lofi","live"))
             if(title.contains(tag)&&!requested.contains(tag))return base-35;
+        if(mode.equals("ultrapro")){
+            for(String tag:List.of("reupload","lowquality","demo","preview","snippet","bootleg","reaction","teaser"))
+                if(title.contains(tag)&&!requested.contains(tag))return base-50;
+            if(title.contains("audio")&&title.contains("official"))bonus+=6;
+            if(got.isStream&&!requested.contains("live"))bonus-=25;
+        }
         return base+bonus-meter.penalty(engines.getOrDefault(prefix,prefix));
     }
     boolean cooling(String name){return healthCheck&&until.getOrDefault(name,0L)>System.currentTimeMillis();}

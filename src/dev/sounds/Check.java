@@ -37,6 +37,7 @@ public class Check {
    CheckPlayback.test();
    CheckMirror.test();
    CheckStudio.test();
+   CheckMaster.test();
    CheckResume.test();
    System.out.println("Ranking, fallback, cache, prefix isolation and no-match checks passed");
  }

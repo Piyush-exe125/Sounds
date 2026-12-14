@@ -9,6 +9,8 @@ import java.util.*;
 
 @Component
 public final class Studio implements AudioFilterExtension {
+    private final Sounds core;
+    public Studio(Sounds core){this.core=core;}
     public String getName(){return "sounds";}
     static String mode(JsonElement data){
         if(data instanceof JsonObject obj && obj.get("mode") instanceof JsonPrimitive value)
@@ -16,9 +18,13 @@ public final class Studio implements AudioFilterExtension {
         return "";
     }
     public boolean isEnabled(JsonElement data){
-        return Set.of("balanced","night","room","limit","studio","cinema","basspro").contains(mode(data));
+        return Master.MODES.contains(mode(data))||Set.of("balanced","night","room","limit","studio","cinema","basspro").contains(mode(data));
     }
     public FloatPcmAudioFilter build(JsonElement data,AudioDataFormat format,FloatPcmAudioFilter output){
+        if(Master.MODES.contains(mode(data))){
+            if(format.sampleRate!=48000)throw new IllegalArgumentException("Sounds mastering requires 48 kHz PCM");
+            return new Master(mode(data),format.channelCount,output,Master.gains(data),core.monitoring?core.metrics:null);
+        }
         return isEnabled(data)?new Processor(mode(data),format.sampleRate,format.channelCount,output):output;
     }
 

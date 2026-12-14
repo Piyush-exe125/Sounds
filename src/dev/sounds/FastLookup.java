@@ -62,14 +62,19 @@ final class FastLookup {
     private AudioItem load(String key,Supplier<AudioItem> loader){
         if(!enabled)return loader.get();
         var saved=cache.get(key);
-        if(saved!=null&&saved.expires>System.nanoTime()){
+        if(saved!=null&&saved.expires<=System.nanoTime()){cache.remove(key,saved);saved=null;}
+        if(saved!=null){
             try{var value=copy(saved.value);hits.increment();return value;}
             catch(RuntimeException e){cache.remove(key);}
         }
         var item=loader.get();
         var tracks=Sounds.tracks(item);
         if(!tracks.isEmpty()&&tracks.size()<=100&&tracks.stream().noneMatch(t->t.getInfo().isStream)){
-            try{cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(item instanceof AudioPlaylist?playlistTTL:trackTTL),copy(item)));}
+            try{
+                if(cache.size()>=maxEntries){
+                    synchronized(cache){long now=System.nanoTime();cache.values().removeIf(e->e.expires<=now);}
+                }
+                cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(item instanceof AudioPlaylist?playlistTTL:trackTTL),copy(item)));}
             catch(RuntimeException ignored){/* Some third-party tracks do not implement cloning. */}
         }
         return item;

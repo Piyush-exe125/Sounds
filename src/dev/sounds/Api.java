@@ -17,7 +17,7 @@ public class Api {
  public Api(Sounds core){this.core=core;}
  @GetMapping("/status")
  public Object status(){
-   return Map.of("version","0.6.0","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
+   return Map.of("version","0.7.0","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
      "misses",core.misses.sum(),"cacheHits",core.hits.sum(),"sourceErrors",core.failures.sum());
  }
  @GetMapping("/mirrors")
@@ -41,7 +41,11 @@ public class Api {
    result.put("opusQuality",config.getOpusEncodingQuality());
    result.put("resampling",config.getResamplingQuality().name());
    result.put("monitoring",core.monitoring);
-   if(core.monitoring)result.put("output",core.meter.report());
+   result.put("eqFrequenciesHz",Master.HZ);
+   if(core.monitoring){
+     result.put("output",core.meter.report());
+     result.put("mastering",core.metrics.report());
+   }
    var f=core.fast;
    result.put("cache",Map.of("enabled",f.enabled,"entries",f.size(),"maxEntries",f.maxEntries,
        "trackTTL",f.trackTTL,"playlistTTL",f.playlistTTL));
@@ -60,6 +64,9 @@ public class Api {
    var presets=new LinkedHashMap<String,Object>();
    presets.put("off",Map.of());
    presets.put("ultra",Map.of());
+   presets.put("ultrapro",Map.of());
+   for(String mode:Master.MODES)
+     presets.put(mode,Map.of("pluginFilters",Map.of("sounds",Map.of("mode",mode))));
    presets.put("original",Map.of());
    for(String mode:List.of("balanced","night","room","limit","studio","cinema","basspro"))
      presets.put(mode,Map.of("pluginFilters",Map.of("sounds",Map.of("mode",mode))));
@@ -80,7 +87,7 @@ public class Api {
    if(!slots.tryAcquire())throw new java.io.IOException();
    try{
      HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(6))
-       .header("User-Agent","Sounds/0.6.0 Lavalink plugin").build();
+       .header("User-Agent","Sounds/0.7.0 Lavalink plugin").build();
      var response=http.send(request,HttpResponse.BodyHandlers.ofByteArray());
      if(response.statusCode()==404)return json.nullNode();
      if(response.statusCode()!=200||response.body().length>2000000)throw new java.io.IOException();

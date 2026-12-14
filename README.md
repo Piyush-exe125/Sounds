@@ -1,14 +1,42 @@
-# Sounds 0.6.0 · Lavalink AIO
+# Sounds 0.7.0 · Lavalink AIO
 
 One plugin JAR for Lavalink 4.1.1. Tested on Java 21. Remove the old 0.2.0 file before starting the new node.
 
-[Download Sounds-0.6.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.6.0.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.7.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.7.0.jar) · [Configuration](application.example.yml)
 
-## 0.6.0 audio modes
+## 0.7.0 update
+
+Use the 0.7.0 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
+
+- Ultra Pro favors official audio and penalizes signs of previews, demos and low quality reuploads. Backup queries start 100 ms apart. The bundled YouTube engine still negotiates stream formats. Search metadata cannot establish actual source fidelity or guarantee access.
+- Original, Ultra and Ultra Pro leave the PCM signal untouched. For processed sound, use applyQuality(sessionId, guildId, "Studio Pro") from bot.mjs or send this player PATCH body.
+
+```json
+{"filters":{"pluginFilters":{"sounds":{"mode":"studiopro"}}}}
+```
+
+| Player mode | Sound |
+| --- | --- |
+| studiopro | Three linked stereo bands, de-essing and adaptive loudness |
+| concert | Wider stereo with a guard against excessive side energy |
+| deepbass | Low end boost that decreases with bass level |
+| crystalvocal | Extra midrange presence |
+| headphone | Reduced stereo width and softer highs |
+| bollywood | Gentle midrange lift |
+| punjabi | Bass and midrange lift |
+| eq20 | 20 peaking bands with peak limiting and no automatic loudness adjustment |
+
+The seven processed presets use 48 kHz K weighting and a rolling 400 ms loudness estimate, updated every 100 ms. The controller aims for -16 LUFS with limited gain. This is not integrated full-track normalization. A linked limiter uses four-times interpolated peaks and ten samples of lookahead. Peak estimates are not certified measurements. Extra DSP uses CPU and requires re-encoding.
+
+For EQ, pass eq20(gains) from bot.mjs as the player filters object. Use 20 numbers from -9 to +9 dB in the order listed by GET /v4/sounds/quality under eqFrequenciesHz. The mastering counters measure processed samples, input overload and limiter activity across players. Provider activeAttempts tracks ongoing playback attempts.
+
+With monitoring and playback.adaptiveBuffer enabled, a 250 ms to 5 second gap between consecutive input frames near an empty buffer temporarily increases the capacity of newly created buffers by up to two seconds, capped at 15 seconds. It leaves current players alone. Cooldowns expire automatically. The next request can try that provider again. Use nextTrack().warm(input) in your bot to prefetch queued metadata.
+
+## Previous audio modes
 
 The automatic download example uses port 25518. Keep your assigned port and credentials on upgrades. Replace only the dependency version if you already have a working 0.5.x configuration. Clear SOUNDS_VERSION if pinned. Restart and re-search tracks.
 
-Ultra is the default for smart search and mirrors. It scores recording metadata and observed startup reliability after five attempts. It has no additional DSP, preserving the opportunity for compatible Opus passthrough at unity volume. It cannot measure the bitrate of every remote source before playback. Original uses normal ranking without those bonuses. Explicit user-selected URLs keep their identity. Changing a player preset cannot change node-level source selection.
+Ultra is the previous smart search and mirror preset. It scores recording metadata and observed startup reliability after five attempts. It has no additional DSP, preserving the opportunity for compatible Opus passthrough at unity volume. It cannot measure the bitrate of every remote source before playback. Original uses normal ranking without those bonuses. Explicit user-selected URLs keep their identity. Changing a player preset cannot change node-level source selection.
 
 | Player preset | Audio behavior |
 | --- | --- |
@@ -18,7 +46,7 @@ Ultra is the default for smart search and mirrors. It scores recording metadata 
 | cinema | Stereo widening with short room reflections |
 | night | Quieter RMS target with linked peak protection |
 
-The custom processors use a sample limiter and four-point cubic peak estimation. This is not a certified true-peak or LUFS meter. Effects require decoding and re-encoding. Leave volume at 100 and effects off for unprocessed audio.
+The older 0.6 processors use a sample limiter and four-point cubic peak estimation. This is not a certified true-peak or LUFS meter. Effects require decoding and re-encoding. Leave volume at 100 and effects off for unprocessed audio.
 
 GET /v4/sounds/quality returns the configured output format, mode, recommended player filters, provider cache state and measured output. The average bitrate counts encoded payload bytes over cumulative audio time since startup. First-frame times are per-provider means from playback attempt to buffered audio. Success rates count attempts producing frames versus failures before frames. They exclude cancellations and do not measure Discord reception. Disable monitoring to skip the meter.
 
@@ -65,7 +93,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.6.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.7.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -82,7 +110,7 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 0.6.0
+## YouTube mirrors in 0.7.0
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 

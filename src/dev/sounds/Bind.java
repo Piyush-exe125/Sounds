@@ -10,10 +10,11 @@ public final class Bind implements AudioPlayerManagerConfiguration {
     @org.springframework.beans.factory.annotation.Autowired
     void settings(org.springframework.core.env.Environment env){
         String root="plugins.sounds.";
-        sounds.mode=env.getProperty(root+"audio.mode","ultra").toLowerCase(java.util.Locale.ROOT);
-        if(!java.util.Set.of("ultra","original","studio","cinema","basspro","night").contains(sounds.mode))
+        sounds.mode=env.getProperty(root+"audio.mode","ultrapro").toLowerCase(java.util.Locale.ROOT);
+        if(!Master.MODES.contains(sounds.mode)&&!java.util.Set.of("ultrapro","ultra","original","studio","cinema","basspro","night").contains(sounds.mode))
             throw new IllegalArgumentException("Invalid Sounds audio.mode");
         sounds.monitoring=env.getProperty(root+"monitoring.enabled",Boolean.class,true);
+        sounds.meter.adaptive=env.getProperty(root+"playback.adaptiveBuffer",Boolean.class,true);
         sounds.autoRecovery=env.getProperty(root+"playback.autoRecovery",Boolean.class,true);
         sounds.midTrackRecovery=env.getProperty(root+"playback.midTrackRecovery",Boolean.class,true);
         sounds.healthCheck=env.getProperty(root+"playback.providerHealthCheck",Boolean.class,true);

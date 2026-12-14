@@ -32,7 +32,7 @@ final class Backup {
         var order=core.recovery.stream().filter(p->!tried.contains(Sounds.engines.get(p))&&!core.cooling(Sounds.engines.get(p))).toList();
         var jobs=new ArrayList<String>();
         for(String q:queries)for(String engine:order)jobs.add(engine+":"+q);
-        return core.fast.first(jobs,180,job->{
+        return core.fast.first(jobs,core.mode.equals("ultrapro")?100:180,job->{
             int split=job.indexOf(':');
             String prefix=job.substring(0,split);
             String query=job.substring(split+1);

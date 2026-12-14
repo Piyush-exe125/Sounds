@@ -82,3 +82,10 @@ export async function applyQuality(sessionId, guildId, mode) {
   if (!response.ok) throw Error('Quality update failed '+response.status)
   return (await response.json()).filters
 }
+
+// Node-side helper for the 20 fixed center frequencies listed by /v4/sounds/quality.
+export function eq20(gains) {
+  if (!Array.isArray(gains) || gains.length!==20 || !gains.every(v=>Number.isFinite(v)&&Math.abs(v)<=9))
+    throw RangeError('Expected 20 gains from -9 to +9 dB')
+  return {pluginFilters:{sounds:{mode:'eq20',gains:[...gains]}}}
+}
