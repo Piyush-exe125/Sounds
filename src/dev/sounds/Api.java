@@ -17,7 +17,7 @@ public class Api {
  public Api(Sounds core){this.core=core;}
  @GetMapping("/status")
  public Object status(){
-   return Map.of("version","0.5.3","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
+   return Map.of("version","0.6.0","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
      "misses",core.misses.sum(),"cacheHits",core.hits.sum(),"sourceErrors",core.failures.sum());
  }
  @GetMapping("/mirrors")
@@ -27,6 +27,25 @@ public class Api {
  public Object speed(){
    return Map.of("coalesced",core.fast.shared.sum(),"providerCacheHits",core.fast.hits.sum(),"parallelBackups",core.fast.backups.sum(),
      "timeouts",core.fast.timeouts.sum(),"saturated",core.fast.busy.sum());
+ }
+ @GetMapping("/quality")
+ public Object quality(){
+   var config=core.manager.getConfiguration();
+   var format=config.getOutputFormat();
+   var result=new LinkedHashMap<String,Object>();
+   result.put("defaultMode",core.mode);
+   result.put("filters",((Map<?,?>)filters()).get(core.mode));
+   result.put("codec",format.codecName());
+   result.put("sampleRate",format.sampleRate);
+   result.put("channels",format.channelCount);
+   result.put("opusQuality",config.getOpusEncodingQuality());
+   result.put("resampling",config.getResamplingQuality().name());
+   result.put("monitoring",core.monitoring);
+   if(core.monitoring)result.put("output",core.meter.report());
+   var f=core.fast;
+   result.put("cache",Map.of("enabled",f.enabled,"entries",f.size(),"maxEntries",f.maxEntries,
+       "trackTTL",f.trackTTL,"playlistTTL",f.playlistTTL));
+   return result;
  }
  @GetMapping("/stats")
  public Object stats(){
@@ -40,7 +59,9 @@ public class Api {
  public Object filters(){
    var presets=new LinkedHashMap<String,Object>();
    presets.put("off",Map.of());
-   for(String mode:List.of("balanced","night","room","limit"))
+   presets.put("ultra",Map.of());
+   presets.put("original",Map.of());
+   for(String mode:List.of("balanced","night","room","limit","studio","cinema","basspro"))
      presets.put(mode,Map.of("pluginFilters",Map.of("sounds",Map.of("mode",mode))));
    presets.put("slowedRoom",Map.of("pluginFilters",Map.of("sounds",Map.of("mode","room")),
        "timescale",Map.of("speed",.87,"pitch",.92)));
@@ -59,7 +80,7 @@ public class Api {
    if(!slots.tryAcquire())throw new java.io.IOException();
    try{
      HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(6))
-       .header("User-Agent","Sounds/0.5.3 Lavalink plugin").build();
+       .header("User-Agent","Sounds/0.6.0 Lavalink plugin").build();
      var response=http.send(request,HttpResponse.BodyHandlers.ofByteArray());
      if(response.statusCode()==404)return json.nullNode();
      if(response.statusCode()!=200||response.body().length>2000000)throw new java.io.IOException();

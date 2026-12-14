@@ -52,7 +52,7 @@ export async function preset(name,current={}) {
   const list=await sounds('filters')
   if (!Object.hasOwn(list,name)) throw Error('Unknown preset')
   // The caller supplies current filters when merging only a dynamics mode.
-  if (['balanced','night','limit','room'].includes(name))
+  if (['balanced','night','limit','room','studio','cinema','basspro'].includes(name))
     return {...current,pluginFilters:{...current.pluginFilters,...list[name].pluginFilters}}
   return list[name]
 }
@@ -68,3 +68,17 @@ export async function autoplay(artist,title,recent=[]) {
 export const lyrics=(artist,title)=>sounds('lyrics',{artist,title})
 export const stations=name=>sounds('stations',{name})
 export const podcasts=name=>sounds('podcasts',{name})
+
+export const quality = () => sounds('quality')
+
+// Call after a player exists. Use the same Lavalink node and session as the bot.
+export async function applyQuality(sessionId, guildId, mode) {
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId) || !/^[0-9]{1,20}$/.test(guildId)) throw Error('Invalid player IDs')
+  const filters = mode ? await preset(mode.toLowerCase().replaceAll(' ','')) : (await quality()).filters
+  const url = new URL('/v4/sessions/'+sessionId+'/players/'+guildId,process.env.LL_URL||'http://127.0.0.1:2333')
+  if (!process.env.LL_PASSWORD || (url.protocol!=='https:' && url.hostname!=='127.0.0.1')) throw Error('Check private node settings')
+  const response = await fetch(url,{method:'PATCH',redirect:'error',signal:AbortSignal.timeout(8000),
+    headers:{Authorization:process.env.LL_PASSWORD,'Content-Type':'application/json'},body:JSON.stringify({volume:100,filters})})
+  if (!response.ok) throw Error('Quality update failed '+response.status)
+  return (await response.json()).filters
+}

@@ -14,7 +14,7 @@ final class CheckStudio {
             public void close(){}
             public void seekPerformed(long a,long b){}
         };
-        for(String mode:List.of("balanced","night","limit","room")){
+        for(String mode:List.of("balanced","night","limit","room","cinema","studio","basspro")){
             var f=new Studio.Processor(mode,48000,2,sink);
             float[][] b=new float[2][96002];
             for(var ch:b){Arrays.fill(ch,.6f);ch[1]=2;ch[100]=Float.NaN;}
@@ -29,6 +29,16 @@ final class CheckStudio {
             f.process(b,0,4800);
             for(var ch:b)for(float x:ch)if(x!=0)throw new AssertionError("seek");
         }
+        if(Studio.Processor.peak(new float[]{-1,1,1},-1)<=1)throw new AssertionError("inter-sample peak");
+        var sounds=new Sounds();
+        var info=new AudioTrackInfo("Song","Singer - Topic",200000,"x",false,null);
+        if(sounds.qualityRank("ytsearch","Song",info,90)!=95)throw new AssertionError("Ultra rank");
+        var counter=new Meter.Counter();counter.failures.add(6);
+        sounds.meter.providers.put("youtube",counter);
+        if(sounds.qualityRank("ytsearch","Song",info,90)>=90)throw new AssertionError("Provider penalty");
+        sounds.mode="original";
+        if(sounds.qualityRank("ytsearch","Song",info,90)!=90)throw new AssertionError("Original");
+        sounds.shutdown();
         var cache=new FastLookup();
         var count=new AtomicInteger();
         var fake=new CheckPlayback.Fake("youtube");

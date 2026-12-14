@@ -16,10 +16,13 @@ final class FastLookup {
         });
     private final ThreadLocal<Boolean> inside=new ThreadLocal<>();
     final LongAdder backups=new LongAdder(),timeouts=new LongAdder(),busy=new LongAdder(),hits=new LongAdder();
+    boolean enabled=true,parallel=true;
+    int maxEntries=512,trackTTL=600,playlistTTL=300;
+    int size(){return cache.size();}
     private record Entry(long expires,AudioItem value){}
     private final Map<String,Entry> cache=Collections.synchronizedMap(new LinkedHashMap<>(){
         private static final long serialVersionUID=1L;
-        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>192;}
+        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>maxEntries;}
     });
     FastLookup(){workers.allowCoreThreadTimeOut(true);}
     private static AudioItem copy(AudioItem value){
@@ -57,6 +60,7 @@ final class FastLookup {
         }finally{future.complete(null);pendingLoads.remove(key,future);}
     }
     private AudioItem load(String key,Supplier<AudioItem> loader){
+        if(!enabled)return loader.get();
         var saved=cache.get(key);
         if(saved!=null&&saved.expires>System.nanoTime()){
             try{var value=copy(saved.value);hits.increment();return value;}
@@ -65,7 +69,7 @@ final class FastLookup {
         var item=loader.get();
         var tracks=Sounds.tracks(item);
         if(!tracks.isEmpty()&&tracks.size()<=100&&tracks.stream().noneMatch(t->t.getInfo().isStream)){
-            try{cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(key.startsWith("apple:")||key.startsWith("amazon:")?600:60),copy(item)));}
+            try{cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(item instanceof AudioPlaylist?playlistTTL:trackTTL),copy(item)));}
             catch(RuntimeException ignored){/* Some third-party tracks do not implement cloning. */}
         }
         return item;
@@ -86,7 +90,7 @@ final class FastLookup {
             while(index<order.size()||active>0){
                 long now=System.nanoTime();
                 if(now>=end){timeouts.increment();break;}
-                if(index<order.size()&&(active==0||now>=next)){
+                if(index<order.size()&&(active==0||(parallel&&now>=next))){
                     String provider=order.get(index++);
                     try{
                         pending.add(queue.submit(()->{
@@ -99,7 +103,7 @@ final class FastLookup {
                     }catch(RejectedExecutionException e){busy.increment();}
                     continue;
                 }
-                long until=index<order.size()?Math.min(end,next):end;
+                long until=parallel&&index<order.size()?Math.min(end,next):end;
                 var done=queue.poll(until-now,NANOSECONDS);
                 if(done==null)continue;
                 active--;

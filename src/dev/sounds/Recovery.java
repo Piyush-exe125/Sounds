@@ -44,7 +44,16 @@ final class Recovery extends DelegatedAudioTrack {
             }
             public void play(InternalAudioTrack track)throws Exception {
                 track.setUserData(getUserData());
-                processDelegate(track,executor);
+                Meter meter=executor.getAudioBuffer() instanceof Meter m?m:null;
+                if(meter!=null)meter.begin(track.getSourceManager().getSourceName());
+                try{
+                    processDelegate(track,executor);
+                }catch(Exception ex){
+                    if(meter!=null)meter.finish(!cancelled(ex)&&!stopping());
+                    throw ex;
+                }finally{
+                    if(meter!=null)meter.finish(!stopping()&&!Thread.currentThread().isInterrupted());
+                }
                 if(!started()&&!Thread.currentThread().isInterrupted()&&executor.getState()!=AudioTrackState.STOPPING)
                     throw new java.io.IOException("Provider ended before the first audio frame");
             }
@@ -58,6 +67,7 @@ final class Recovery extends DelegatedAudioTrack {
         void play(InternalAudioTrack track)throws Exception;
     }
     void run(Attempt attempt)throws Exception {
+        if(!core.autoRecovery){attempt.play(primary);return;}
         var tried=new HashSet<String>();
         String first=primary.getSourceManager().getSourceName();
         Exception original=null;
@@ -77,7 +87,7 @@ final class Recovery extends DelegatedAudioTrack {
                 }catch(Exception e){
                     if(cancelled(e)||attempt.stopping()||getInfo().isStream)throw e;
                     resume=attempt.started();
-                    if(resume&&(!primary.isSeekable()||attempt.position()<0||getInfo().length<=0||
+                    if(resume&&(!core.midTrackRecovery||!primary.isSeekable()||attempt.position()<0||getInfo().length<=0||
                             attempt.position()>=getInfo().length-3000))throw e;
                     core.failed(name,login(e));
                     if(original==null)original=e;

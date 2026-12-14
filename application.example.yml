@@ -1,5 +1,5 @@
-# Sounds 0.5.3 AIO | Lavalink 4.1.1 | Java 21
-# Install only plugins/Sounds-0.5.3.jar (AIO build).
+# Sounds 0.6.0 AIO | Lavalink 4.1.1 | Java 21
+# Install only plugins/Sounds-0.6.0.jar (AIO build).
 # Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
 # For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:
@@ -35,6 +35,20 @@ lavalink:
 plugins:
   sounds:
     managedSoundcloud: true
+    audio:
+      mode: ULTRA
+    playback:
+      autoRecovery: true
+      midTrackRecovery: true
+      parallelSearch: true
+      providerHealthCheck: true
+    cache:
+      enabled: true
+      maxEntries: 512
+      trackTTL: 600
+      playlistTTL: 300
+    monitoring:
+      enabled: true
   youtube:
     enabled: true
     allowSearch: true

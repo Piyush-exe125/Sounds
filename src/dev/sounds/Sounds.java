@@ -12,6 +12,9 @@ public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
     final LongAdder started=new LongAdder();
+    final Meter.Stats meter=new Meter.Stats();
+    boolean monitoring=true,autoRecovery=true,midTrackRecovery=true,healthCheck=true;
+    String mode="ultra";
     final FastLookup fast=new FastLookup();
     final LongAdder textFallbacks=new LongAdder(),youtubeMatches=new LongAdder(),catalogFallbacks=new LongAdder(),catalogMisses=new LongAdder();
     static final Map<String,String> catalogs=Map.of("spsearch","spotify","azsearch","amazonmusic","amsearch","applemusic");
@@ -26,11 +29,23 @@ public class Sounds implements AudioSourceManager {
         "gnsearch","gaana","scsearch","soundcloud","jssearch","jiosaavn","dzsearch","deezer");
     static final Set<String> direct=Set.of("scsearch","ytsearch","ytmsearch","gnsearch","azsearch","spsearch","pdsearch",
         "jssearch","dzsearch","amsearch","tdsearch","qbsearch","ymsearch","vksearch");
-    boolean cooling(String name){return until.getOrDefault(name,0L)>System.currentTimeMillis();}
+    int qualityRank(String prefix,String query,AudioTrackInfo got,int base){
+        if(!mode.equals("ultra")||base<50)return base;
+        var title=words(got.title);
+        var requested=words(query);
+        int bonus=0;
+        if(title.contains("official")||Objects.toString(got.author,"").endsWith(" - Topic"))bonus=5;
+        if(got.isrc!=null&&!got.isrc.isBlank())bonus+=2;
+        for(String tag:List.of("sped","nightcore","reverb","karaoke","remix","slowed","cover","instrumental","lofi","live"))
+            if(title.contains(tag)&&!requested.contains(tag))return base-35;
+        return base+bonus-meter.penalty(engines.getOrDefault(prefix,prefix));
+    }
+    boolean cooling(String name){return healthCheck&&until.getOrDefault(name,0L)>System.currentTimeMillis();}
     void failed(String name,boolean login){
         errors.computeIfAbsent(name,k->new LongAdder()).increment();
         playbackErrors.increment();
         if(login)loginFailures.increment();
+        if(!healthCheck)return;
         if(login||consecutive.merge(name,1,Integer::sum)>=2){
             until.put(name,System.currentTimeMillis()+90000);
             consecutive.remove(name);
@@ -159,7 +174,7 @@ public class Sounds implements AudioSourceManager {
     record Entry(long expires, AudioTrack track){}
     private final Map<String,Entry> cache=Collections.synchronizedMap(new LinkedHashMap<>(){
         private static final long serialVersionUID=1L;
-        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>256;}
+        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>Math.min(256,fast.maxEntries);}
     });
     public String getSourceName(){return "sounds";}
     static Set<String> words(String s){
@@ -241,7 +256,7 @@ public class Sounds implements AudioSourceManager {
             return routed(m,target.substring(0,end),target.substring(end+1));
         }
         searches.increment();
-        Entry old=cache.get(raw);
+        Entry old=fast.enabled?cache.get(raw):null;
         if(old!=null&&old.expires()>System.nanoTime()){hits.increment();return old.track().makeClone();}
         String metadata=raw;
         String[] fields=metadata.split("[|]",2);
@@ -254,7 +269,7 @@ public class Sounds implements AudioSourceManager {
             Match top=null;
             for(var tr:tracks(lookup(m,p,q)).stream().limit(15).toList()){
                 var info=tr.getInfo();
-                int value=score(q,info.title,info.author,seconds,tr.getDuration());
+                int value=qualityRank(p,q,info,score(q,info.title,info.author,seconds,tr.getDuration()));
                 if(value>=50&&(top==null||value>top.rank()))top=new Match(tr,value);
             }
             return top;
@@ -262,7 +277,7 @@ public class Sounds implements AudioSourceManager {
         AudioTrack best=match==null?null:match.track();
         if(best==null){misses.increment();return AudioReference.NO_TRACK;}
         best=protect(best);
-        cache.put(raw,new Entry(System.nanoTime()+120_000_000_000L,best.makeClone()));
+        if(fast.enabled)cache.put(raw,new Entry(System.nanoTime()+fast.trackTTL*1_000_000_000L,best.makeClone()));
         return best;
     }
     public boolean isTrackEncodable(AudioTrack t){return t instanceof Recovery||t instanceof Mirror;}

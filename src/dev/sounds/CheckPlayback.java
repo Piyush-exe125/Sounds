@@ -88,6 +88,10 @@ final class CheckPlayback {
             var frame=player.provide(4,java.util.concurrent.TimeUnit.SECONDS);
             if(frame==null||frame.getTimecode()!=20||core.retries.sum()!=3)throw new AssertionError("Missing recovered audio");
             player.destroy();
+            if(core.meter.frames.sum()<1||core.meter.report().get("averageOutputKbps")==null||
+               core.meter.providers.get("gaana").started.sum()<1||
+               core.meter.providers.get("youtube").failures.sum()<1)throw new AssertionError("meter");
+            System.out.println("Observed encoded frame bytes and provider startup outcomes");
             System.out.println("Recovered Opus frame through real LocalAudioTrackExecutor");
             System.out.println("Direct YTM, track codec, login, cooldown, Gaana to SoundCloud, stop and partial playback passed");
         }finally{m.shutdown();}

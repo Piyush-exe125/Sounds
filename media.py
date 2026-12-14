@@ -29,9 +29,25 @@ def main():
     trim=sub.add_parser('trim')
     trim.add_argument('file',type=pathlib.Path)
     trim.add_argument('output',type=pathlib.Path)
+    mix=sub.add_parser('crossfade')
+    mix.add_argument('first',type=pathlib.Path)
+    mix.add_argument('second',type=pathlib.Path)
+    mix.add_argument('output',type=pathlib.Path)
+    mix.add_argument('--seconds',type=float,default=3)
     args=parser.parse_args()
     if args.action=='rss':
         rss(args.file,args.slug,args.hosts)
+    elif args.action=='crossfade':
+        if not 0.05<=args.seconds<=12 or args.output.suffix.lower()!='.flac':
+            parser.error('Use a duration from 0.05 to 12 seconds and FLAC output')
+        cmd=['ffmpeg','-v','error','-n']
+        for file in (args.first,args.second):
+            if not file.is_file():
+                parser.error('Both inputs must be local files')
+            cmd+=['-protocol_whitelist','file','-i',str(file.resolve())]
+        graph=f'[0:a][1:a]acrossfade=d={args.seconds}:c1=tri:c2=tri[mix]'
+        subprocess.run(cmd+['-filter_complex',graph,'-map','[mix]','-ar','48000','-ac','2',
+                            '-c:a','flac',str(args.output.resolve())],check=True)
     else:
         if not args.file.is_file() or args.output.suffix.lower()!='.flac':
             parser.error('Provide a local audio file and a new .flac output')

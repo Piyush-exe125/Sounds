@@ -1,10 +1,34 @@
-# Sounds 0.5.3 · Lavalink AIO
+# Sounds 0.6.0 · Lavalink AIO
 
 One plugin JAR for Lavalink 4.1.1. Tested on Java 21. Remove the old 0.2.0 file before starting the new node.
 
-[Download Sounds-0.5.3.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.5.3.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.6.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.6.0.jar) · [Configuration](application.example.yml)
 
-## 0.5.3 playback recovery
+## 0.6.0 audio modes
+
+The automatic download example uses port 25518. Keep your assigned port and credentials on upgrades. Replace only the dependency version if you already have a working 0.5.x configuration. Clear SOUNDS_VERSION if pinned. Restart and re-search tracks.
+
+Ultra is the default for smart search and mirrors. It scores recording metadata and observed startup reliability after five attempts. It has no additional DSP, preserving the opportunity for compatible Opus passthrough at unity volume. It cannot measure the bitrate of every remote source before playback. Original uses normal ranking without those bonuses. Explicit user-selected URLs keep their identity. Changing a player preset cannot change node-level source selection.
+
+| Player preset | Audio behavior |
+| --- | --- |
+| ultra, original | Clear effects |
+| studio | Dynamic vocal emphasis and linked stereo leveling |
+| basspro | Bass boost that backs off as low-frequency energy rises |
+| cinema | Stereo widening with short room reflections |
+| night | Quieter RMS target with linked peak protection |
+
+The custom processors use a sample limiter and four-point cubic peak estimation. This is not a certified true-peak or LUFS meter. Effects require decoding and re-encoding. Leave volume at 100 and effects off for unprocessed audio.
+
+GET /v4/sounds/quality returns the configured output format, mode, recommended player filters, provider cache state and measured output. The average bitrate counts encoded payload bytes over cumulative audio time since startup. First-frame times are per-provider means from playback attempt to buffered audio. Success rates count attempts producing frames versus failures before frames. They exclude cancellations and do not measure Discord reception. Disable monitoring to skip the meter.
+
+Node 20+ bots can import applyQuality and quality from bot.mjs. Call await applyQuality(sessionId, guildId) when a player is ready to apply the YAML default. Pass an optional third argument such as "studio" to override it. This resets player volume to 100 and replaces all filters. A YAML mode alone does not send a player PATCH. Other bots can PATCH {"filters":{"pluginFilters":{"sounds":{"mode":"studio"}}}} directly.
+
+Provider caching defaults to 512 entries with a 600-second track TTL and 300-second list TTL. A separate smart-result cache holds up to 256 entries. The largest allowed provider cache is 2000. Avoid high sizes on memory-limited nodes. Use the documented YAML keys from application.auto.yml. Set parallelSearch to false to run the same lookup order serially within the original time budget.
+
+For local files, run python3 media.py crossfade first.wav second.wav mix.flac --seconds 3 with FFmpeg installed. Use a fade shorter than either input. This renders an offline mix. Live Discord queue overlap requires a separate mixer.
+
+## Playback recovery
 
 Remove clients and clientOptions under plugins.youtube to use the built-in defaults. Keep your existing authentication and cipher settings. Explicit configuration takes priority. Standard YouTube OAuth enables the TV client automatically. Android VR uses separate credentials. Do not publish tokens. Client registration does not confirm a valid login. The underlying YouTube service can still reject a request. The plugin tries distinct providers using the full and cleaned title. YouTube and YouTube Music share a playback engine.
 
@@ -41,7 +65,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.5.3.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.6.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -58,7 +82,7 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 0.5.3
+## YouTube mirrors in 0.6.0
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 
@@ -70,7 +94,7 @@ For Apple playlist links, enable the apple-api Spring profile and supply APPLE_M
 
 Direct music searches give the requested provider 650 ms before starting a backup lookup. Smart searches give it 300 ms, and startup recovery starts the next eligible lookup after 180 ms. A backup may return before the preferred provider. Queries can reach additional providers and use more requests. The worker pool is limited to eight threads with 32 queued tasks. Normal lookups and mid-track recovery wait up to 4.5 seconds. Initial playback recovery allows up to 11 seconds for slow providers and returns early on a match. For titles with featured artists the search includes the credited performer as well as the uploader. This bound excludes the provider playback call itself, URL resolution and catalog pre-processing.
 
-Provider searches and public YouTube lists of up to 100 non-live items are cached for 60 seconds. Apple and Amazon catalog lookups can remain cached for ten minutes. Simultaneous identical requests share the lookup. Each request gets fresh track clones. GET /v4/sounds/speed shows providerCacheHits, parallelBackups, timeouts and saturated counts. The older two-minute smart result cache still applies.
+Provider searches and public YouTube lists of up to 100 non-live items use the configured TTL. Simultaneous identical requests share the lookup. Each request gets fresh track clones. GET /v4/sounds/speed shows providerCacheHits, parallelBackups, timeouts and saturated counts. Smart results use trackTTL.
 
 Run CheckSpeed with LavaPlayer on the build classpath for simulated slow search, repeat query and first-frame recovery measurements. Network latency and Discord audio are not simulated end to end.
 

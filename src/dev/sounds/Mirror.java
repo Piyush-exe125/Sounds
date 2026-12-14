@@ -70,7 +70,9 @@ final class Mirror extends DelegatedAudioTrack {
             if(!(track instanceof InternalAudioTrack t)||t instanceof Recovery||t instanceof Mirror||
                 t.getSourceManager()==null||!Sounds.engines.get(prefix).equals(t.getSourceManager().getSourceName()))continue;
             int value=rank(getInfo(),t.getInfo());
-            if(value>=60&&(best==null||value>best.score()))best=new Pick(t,value);
+            if(value<60)continue;
+            int adjusted=Math.max(60,core.qualityRank(prefix,getInfo().title,t.getInfo(),value));
+            if(best==null||adjusted>best.score())best=new Pick(t,adjusted);
         }
         return best;
     }

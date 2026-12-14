@@ -1,6 +1,6 @@
 server:
   address: "0.0.0.0"
-  port: 25517
+  port: 25518
   undertow:
     buffer-size: 16384
     direct-buffers: true
@@ -21,7 +21,7 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.5.3}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.6.0}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
@@ -60,6 +60,20 @@ lavalink:
 plugins:
   sounds:
     managedSoundcloud: true
+    audio:
+      mode: ULTRA
+    playback:
+      autoRecovery: true
+      midTrackRecovery: true
+      parallelSearch: true
+      providerHealthCheck: true
+    cache:
+      enabled: true
+      maxEntries: 512
+      trackTTL: 600
+      playlistTTL: 300
+    monitoring:
+      enabled: true
   youtube:
     enabled: true
     allowSearch: true
@@ -71,7 +85,7 @@ plugins:
       skipInitialization: true
     remoteCipher:
       url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/0.5.3"
+      userAgent: "Sounds/0.6.0"
   slugyzeon:
     sources:
       spotify: true
