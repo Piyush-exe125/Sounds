@@ -34,8 +34,10 @@ final class CheckMaster {
             }
             if(mode.equals("studiopro")&&Math.abs(f.lufs+20)>.3)throw new AssertionError("K weighting "+f.lufs);
             if(f.custom&&Math.abs(data[0][23]-.1995)>.003)throw new AssertionError("EQ center");
+            metrics.ceiling=.5;
             data[0][2]=10;data[1][1]=Float.NaN;
             f.process(data,1,960);
+            for(var channel:data)for(float x:channel)if(Math.abs(x)>.50001)throw new AssertionError("headroom");
             if(metrics.limited.sum()==0||metrics.over.sum()==0)throw new AssertionError("limiter");
             f.flush();f.flush();
             if(sink.samples!=96970)throw new AssertionError("tail");

@@ -77,6 +77,7 @@ final class Mirror extends DelegatedAudioTrack {
         for(var track:Sounds.tracks(results).stream().limit(12).toList()){
             if(!(track instanceof InternalAudioTrack t)||t instanceof Recovery||t instanceof Mirror||
                 t.getSourceManager()==null||!Sounds.engines.get(prefix).equals(t.getSourceManager().getSourceName()))continue;
+            if(core.stability.strict&&t.getInfo().title!=null&&Stability.variant(getInfo().title,t.getInfo().title))continue;
             int value=rank(getInfo(),t.getInfo());
             if(value<60)continue;
             int adjusted=Math.max(60,core.qualityRank(prefix,getInfo().title,t.getInfo(),value));
@@ -100,7 +101,7 @@ final class Mirror extends DelegatedAudioTrack {
             if(validIsrc(info.isrc))options.add(0,"isrc");
         }
         Pick p=core.fast.first(options,180,key->key.equals("isrc")?find("ytsearch",info.isrc):
-            key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90);
+            key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90,core.stability.budget);
         if(p!=null){
             if("youtube".equals(p.track().getSourceManager().getSourceName()))core.youtubeMatches.increment();
             else core.catalogFallbacks.increment();

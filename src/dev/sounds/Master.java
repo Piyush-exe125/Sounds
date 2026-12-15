@@ -10,6 +10,7 @@ final class Master implements FloatPcmAudioFilter {
     static final List<String> MODES=List.of("studiopro","concert","deepbass","crystalvocal","headphone","bollywood","punjabi","eq20");
     static final int[] HZ={31,44,63,88,125,177,250,354,500,707,1000,1414,2000,2828,4000,5657,8000,11314,14000,16000};
     static final class Metrics {
+        volatile double ceiling=.86;
         final LongAdder frames=new LongAdder(),limited=new LongAdder(),over=new LongAdder();
         Map<String,Long> report(){return Map.of("processedSamplesPerChannel",frames.sum(),"inputOverFullScale",over.sum(),"limitedSamplesPerChannel",limited.sum());}
     }
@@ -101,6 +102,7 @@ final class Master implements FloatPcmAudioFilter {
     }
     public void process(float[][] data,int offset,int length)throws InterruptedException{
         int limited=0,over=0;
+        double ceiling=metrics==null?.86:metrics.ceiling;
         for(int n=offset;n<offset+length;n++){
             Arrays.fill(peak,0);
             double inputPeak=0;
@@ -153,11 +155,11 @@ final class Master implements FloatPcmAudioFilter {
                     max=Math.max(max,Math.abs(v));
                 }
             }
-            limiter=Math.min(limiter+.00012*(1-limiter),.86/Math.max(.86,max));
+            limiter=Math.min(limiter+.00012*(1-limiter),ceiling/Math.max(ceiling,max));
             if(limiter<.999)limited++;
             for(int c=0;c<ch.length;c++){
                 double y=ch[c].history[(head-10)&15]*limiter;
-                data[c][n]=(float)Math.max(-.88,Math.min(.88,y));
+                data[c][n]=(float)Math.max(-ceiling,Math.min(ceiling,y));
             }
             head=(head+1)&15;
         }

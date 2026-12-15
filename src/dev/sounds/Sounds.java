@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.LongAdder;
 public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
+    final Stability stability=new Stability();
     boolean publicMetadata=true;
     final LongAdder publicMatches=new LongAdder();
     final LongAdder videoRetries=new LongAdder(),videoMatches=new LongAdder();
@@ -57,10 +58,10 @@ public class Sounds implements AudioSourceManager {
         if(login)loginFailures.increment();
         if(!healthCheck)return;
         if(login||consecutive.merge(name,1,Integer::sum)>=2){
-            until.put(name,System.currentTimeMillis()+90000);
+            until.put(name,System.currentTimeMillis()+stability.cooldown*1000L);
             consecutive.remove(name);
-            cache.clear();fast.clear();
-            Alerts.notifyCooldown(name,login);
+            cache.clear();fast.invalidate(name);
+            Alerts.notifyCooldown(name,login,stability.cooldown);
         }
     }
     void success(String name){consecutive.remove(name);until.remove(name);}
@@ -88,7 +89,8 @@ public class Sounds implements AudioSourceManager {
         return false;
     }
     AudioItem lookup(AudioPlayerManager m,String prefix,String q){
-        return fast.cached(prefix+":"+q,()->fetch(m,prefix,q));
+        String engine=catalogs.getOrDefault(prefix,engines.getOrDefault(prefix,"other"));
+        return fast.cached(prefix+":"+q,()->stability.lookup(engine,()->fetch(m,prefix,q)));
     }
     private AudioItem fetch(AudioPlayerManager m,String prefix,String q){
         String engine=catalogs.getOrDefault(prefix,engines.get(prefix));
@@ -168,7 +170,7 @@ public class Sounds implements AudioSourceManager {
             return routed(m,"ytmsearch",query);
         }
         if(paused)order.add(prefix);
-        var item=fast.first(List.copyOf(order),650,p->lookup(m,p,query),t->1,1);
+        var item=fast.first(List.copyOf(order),350,p->lookup(m,p,query),t->1,1);
         if(item==null&&catalogs.containsKey(prefix)&&!query.contains("://")&&!Thread.currentThread().isInterrupted()){
             textFallbacks.increment();
             return routed(m,"ytsearch",query);

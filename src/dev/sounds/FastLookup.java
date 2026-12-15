@@ -24,7 +24,20 @@ final class FastLookup {
         private static final long serialVersionUID=1L;
         protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>maxEntries;}
     });
-    FastLookup(){workers.allowCoreThreadTimeOut(true);}
+    private final ScheduledThreadPoolExecutor timer=new ScheduledThreadPoolExecutor(1,r->{
+        var thread=new Thread(r,"sounds-cache-cleaner");thread.setDaemon(true);return thread;
+    });
+    FastLookup(){
+        workers.allowCoreThreadTimeOut(true);
+        timer.setRemoveOnCancelPolicy(true);
+    }
+    private final java.util.concurrent.atomic.AtomicBoolean cleaning=new java.util.concurrent.atomic.AtomicBoolean();
+    private void sweep(){
+        if(!cleaning.compareAndSet(false,true))return;
+        timer.scheduleWithFixedDelay(()->{
+            synchronized(cache){long now=System.nanoTime();cache.values().removeIf(e->e.expires<=now);}
+        },60,60,SECONDS);
+    }
     private static AudioItem copy(AudioItem value){
         if(value instanceof AudioTrack t)return t.makeClone();
         var list=(AudioPlaylist)value;
@@ -74,6 +87,7 @@ final class FastLookup {
                 if(cache.size()>=maxEntries){
                     synchronized(cache){long now=System.nanoTime();cache.values().removeIf(e->e.expires<=now);}
                 }
+                sweep();
                 cache.put(key,new Entry(System.nanoTime()+SECONDS.toNanos(item instanceof AudioPlaylist?playlistTTL:trackTTL),copy(item)));}
             catch(RuntimeException ignored){/* Some third-party tracks do not implement cloning. */}
         }
@@ -130,6 +144,31 @@ final class FastLookup {
             for(var f:pending)if(!f.isDone())f.cancel(true);
         }
     }
+    private final ThreadPoolExecutor warmers=new ThreadPoolExecutor(0,2,10,SECONDS,new SynchronousQueue<>(),r->{
+        Thread t=new Thread(r,"sounds-fallback");t.setDaemon(true);return t;
+    });
+    Future<?> warm(BooleanSupplier needed,Runnable prepare){
+        try{
+            return timer.schedule(()->{
+                if(!needed.getAsBoolean())return;
+                try{warmers.execute(()->{if(needed.getAsBoolean())prepare.run();});}
+                catch(RejectedExecutionException ignored){busy.increment();}
+            },1200,MILLISECONDS);
+        }catch(RejectedExecutionException ignored){return null;}
+    }
+    void invalidate(String engine){
+        synchronized(cache){
+            cache.keySet().removeIf(k->{
+                String prefix=k.split(":",2)[0];
+                return engine.equals(Sounds.engines.get(prefix))||engine.equals(Sounds.catalogs.get(prefix))||
+                    (engine.equals("youtube")&&Sounds.youtubeUrl(k));
+            });
+        }
+    }
+    Map<String,Object> report(){
+        return Map.of("active",workers.getActiveCount(),"queued",workers.getQueue().size(),"inFlight",pendingLoads.size(),
+            "capacity",workers.getMaximumPoolSize(),"cacheEntries",size());
+    }
     void clear(){cache.clear();}
-    void close(){workers.shutdownNow();clear();}
+    void close(){timer.shutdownNow();warmers.shutdownNow();workers.shutdownNow();clear();}
 }

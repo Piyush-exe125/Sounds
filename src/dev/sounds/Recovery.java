@@ -59,7 +59,17 @@ final class Recovery extends DelegatedAudioTrack {
                 Meter meter=executor.getAudioBuffer() instanceof Meter m?m:null;
                 if(meter!=null)meter.begin(track.getSourceManager().getSourceName());
                 try{
-                    processDelegate(track,executor);
+                    java.util.concurrent.Future<?> warm=null;
+                    if(core.autoRecovery&&core.stability.warm&&core.stability.retries>0&&core.fast.enabled&&
+                       core.fast.parallel&&!getInfo().isStream&&!started()&&"youtube".equals(track.getSourceManager().getSourceName())){
+                        var wanted=originalInfo==null?getInfo():originalInfo;
+                        warm=core.fast.warm(()->!started()&&!stopping(),()->{
+                            core.stability.warmed.increment();
+                            Backup.select(core,wanted,Set.of("youtube"),originalInfo!=null,false);
+                        });
+                    }
+                    try{processDelegate(track,executor);}
+                    finally{if(warm!=null)warm.cancel(false);}
                 }catch(Exception ex){
                     if(meter!=null)meter.finish(!cancelled(ex)&&!stopping());
                     throw ex;
@@ -86,12 +96,12 @@ final class Recovery extends DelegatedAudioTrack {
         Exception original=null;
         InternalAudioTrack current=primary;
         boolean resume=false, reopened=false;
-        for(int n=0;n<3;n++){
+        for(int n=0;n<=core.stability.retries;n++){
             String name=current.getSourceManager().getSourceName();
             tried.add(name);
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
             if(attempt.stopping())return;
-            if(reopened||n>0||!core.cooling(first)){
+            if(reopened||n>0||core.stability.retries==0||!core.cooling(first)){
                 core.attempts.computeIfAbsent(name,k->new java.util.concurrent.atomic.LongAdder()).increment();
                 try{
                     attempt.play(current);
@@ -99,19 +109,28 @@ final class Recovery extends DelegatedAudioTrack {
                     return;
                 }catch(Exception e){
                     if(cancelled(e)||attempt.stopping()||getInfo().isStream)throw e;
+                    if(name.equals("youtube"))core.stability.note(e);
                     resume=attempt.started();
                     if(resume&&(!core.midTrackRecovery||!primary.isSeekable()||attempt.position()<0||getInfo().length<=0||
                             attempt.position()>=getInfo().length-3000))throw e;
                     // A fresh delegate reloads formats for the identical recording.
                     // Keep the mirror budget intact and never loop on login-only errors.
-                    if(resume&&!reopened&&name.equals("youtube")&&attempt.position()>0&&interruptedStream(e)){
+                    if(core.stability.refresh&&!reopened&&name.equals("youtube")&&primary.isSeekable()&&
+                       ((resume&&attempt.position()>0&&interruptedStream(e))||
+                        (!resume&&!login(e)&&interruptedStream(e)))){
+
                         reopened=true;
-                        var fresh=current.makeClone();
+                        AudioTrack fresh=null;
+                        try{fresh=current.makeClone();}catch(RuntimeException cloneError){
+                            if(cancelled(cloneError))throw cloneError;
+                            e.addSuppressed(cloneError);
+                        }
                         if(fresh instanceof InternalAudioTrack replacement && fresh!=current && fresh.isSeekable()
                                 && Objects.equals(current.getIdentifier(),fresh.getIdentifier())){
-                            long point=attempt.position();
+                            long point=resume?attempt.position():0;
                             if(attempt.stopping()||Thread.currentThread().isInterrupted())throw e;
-                            attempt.seek(point);
+                            if(resume)attempt.seek(point);
+                            core.stability.reopens.increment();
                             Mirror.log.info("Sounds reopening YouTube stream once resumeMs={}",point);
                             current=replacement;
                             core.retries.increment();
@@ -123,10 +142,11 @@ final class Recovery extends DelegatedAudioTrack {
                     if(original==null)original=e;
                 }
             }
-            if(n==2)break;
+            if(n==core.stability.retries)break;
             var next=Backup.select(core,originalInfo==null?getInfo():originalInfo,tried,originalInfo!=null,resume);
             if(Thread.currentThread().isInterrupted()||attempt.stopping())throw new InterruptedException();
             if(next==null){
+                core.stability.misses.increment();
                 Mirror.log.info("Sounds recovery no match providersTried={} resume={}",tried,resume);
                 if(original==null){
                     // A cooldown can be specific to another video. Account for this probe, too.

@@ -29,7 +29,8 @@ final class Backup {
         queries.add(full);
         String shortName=full.split("\\s+(?:-|–|:)\\s+",2)[0].strip();
         if(!shortName.isBlank())queries.add(shortName);
-        var order=core.recovery.stream().filter(p->!tried.contains(Sounds.engines.get(p))&&!core.cooling(Sounds.engines.get(p))).toList();
+        var order=core.recovery.stream().filter(p->!tried.contains(Sounds.engines.get(p))&&!core.cooling(Sounds.engines.get(p)))
+            .sorted(Comparator.comparingInt(p->core.stability.penalty(Sounds.engines.get(p))+core.meter.penalty(Sounds.engines.get(p)))).toList();
         var jobs=new ArrayList<String>();
         for(String q:queries)for(String engine:order)jobs.add(engine+":"+q);
         return core.fast.first(jobs,core.mode.equals("ultrapro")?100:180,job->{
@@ -46,6 +47,7 @@ final class Backup {
                    t.getSourceManager()==null||!engine.equals(t.getSourceManager().getSourceName()))continue;
                 var i=t.getInfo();
                 if(i.isStream||i.title==null||i.title.isBlank()||Mirror.preview(wanted,i))continue;
+                if(core.stability.strict&&Stability.variant(wanted.title,i.title))continue;
                 long delta=Math.abs(wanted.length-i.length);
                 if(resume&&(!t.isSeekable()||i.length<=0||wanted.length<=0||delta>3000))continue;
                 if(wanted.length>0&&i.length>0&&delta>15000)continue;
@@ -53,7 +55,7 @@ final class Backup {
                 if(points>high){high=points;best=t;}
             }
             return best;
-        },t->1,1,resume?4500:11000);
+        },t->1,1,core.stability.budget);
     }
     static int rank(String title,String artist,AudioTrackInfo want,AudioTrackInfo got,boolean resume){
         if(Mirror.validIsrc(want.isrc)&&Mirror.validIsrc(got.isrc))return want.isrc.equalsIgnoreCase(got.isrc)?200:-1;

@@ -40,6 +40,7 @@ public class Check {
    CheckStudio.test();
    CheckMaster.test();
    CheckResume.test();
+   CheckStability.test();
    System.out.println("Ranking, fallback, cache, prefix isolation and no-match checks passed");
  }
 }

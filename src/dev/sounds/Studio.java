@@ -23,7 +23,7 @@ public final class Studio implements AudioFilterExtension {
     public FloatPcmAudioFilter build(JsonElement data,AudioDataFormat format,FloatPcmAudioFilter output){
         if(Master.MODES.contains(mode(data))){
             if(format.sampleRate!=48000)throw new IllegalArgumentException("Sounds mastering requires 48 kHz PCM");
-            return new Master(mode(data),format.channelCount,output,Master.gains(data),core.monitoring?core.metrics:null);
+            return new Master(mode(data),format.channelCount,output,Master.gains(data),core.metrics);
         }
         return isEnabled(data)?new Processor(mode(data),format.sampleRate,format.channelCount,output):output;
     }
