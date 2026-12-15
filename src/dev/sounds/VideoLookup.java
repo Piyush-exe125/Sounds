@@ -44,6 +44,13 @@ final class VideoLookup {
                     return core.protect(track);
                 }
             }
+            if(core.publicMetadata&&!Thread.currentThread().isInterrupted()){
+                var item=PublicCatalog.load(core,PublicCatalog.video(video));
+                if(item!=null){
+                    Mirror.log.info("Sounds recovered public video metadata via oEmbed, looking for alternate audio");
+                    return item;
+                }
+            }
             Mirror.log.info("Sounds video lookup found no exact ID match");
         }
         if(failure!=null)throw failure;

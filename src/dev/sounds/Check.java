@@ -36,6 +36,7 @@ public class Check {
        throw new AssertionError();
    CheckPlayback.test();
    CheckMirror.test();
+   CheckPublic.test();
    CheckStudio.test();
    CheckMaster.test();
    CheckResume.test();

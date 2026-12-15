@@ -17,7 +17,7 @@ public class Api {
  public Api(Sounds core){this.core=core;}
  @GetMapping("/status")
  public Object status(){
-   return Map.of("version","0.7.1","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
+   return Map.of("version","0.8.0","configured",core.providers,"queries",core.searches.sum(),"redirects",core.redirects.sum(),"catalogSize",core.routes.library.size(),
      "misses",core.misses.sum(),"cacheHits",core.hits.sum(),"sourceErrors",core.failures.sum());
  }
  @GetMapping("/mirrors")
@@ -53,7 +53,7 @@ public class Api {
  }
  @GetMapping("/stats")
  public Object stats(){
-   return Map.of("videoLookupRetries",core.videoRetries.sum(),"videoLookupMatches",core.videoMatches.sum(),"attempts",core.attempts,"failures",core.errors,"mirrorsWithFramesAt5s",core.started.sum());
+   return Map.of("publicMetadataMatches",core.publicMatches.sum(),"videoLookupRetries",core.videoRetries.sum(),"videoLookupMatches",core.videoMatches.sum(),"attempts",core.attempts,"failures",core.errors,"mirrorsWithFramesAt5s",core.started.sum());
  }
  @GetMapping("/health")
  public Object health(){return core.health();}
@@ -87,7 +87,7 @@ public class Api {
    if(!slots.tryAcquire())throw new java.io.IOException();
    try{
      HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(6))
-       .header("User-Agent","Sounds/0.7.1 Lavalink plugin").build();
+       .header("User-Agent","Sounds/0.8.0 Lavalink plugin").build();
      var response=http.send(request,HttpResponse.BodyHandlers.ofByteArray());
      if(response.statusCode()==404)return json.nullNode();
      if(response.statusCode()!=200||response.body().length>2000000)throw new java.io.IOException();

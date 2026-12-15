@@ -43,6 +43,7 @@ final class CheckPlayback {
     }
     static void testLookup()throws Exception{
         var core=new Sounds();
+        core.publicMetadata=false;
         var manager=new DefaultAudioPlayerManager();
         try{
             new Bind(core).configure(manager);

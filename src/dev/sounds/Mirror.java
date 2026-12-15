@@ -38,10 +38,18 @@ final class Mirror extends DelegatedAudioTrack {
     static String query(AudioTrackInfo info){
         return (clean(info.title)+" "+Objects.toString(info.author,"").split("[,&]",-1)[0]).strip();
     }
+    static boolean validIsrc(String value){
+        return value!=null&&value.matches("[A-Za-z]{2}[A-Za-z0-9]{3}[0-9]{7}");
+    }
+    static boolean preview(AudioTrackInfo want,AudioTrackInfo got){
+        return got.length>0&&got.length<=31000&&(want.length<=0||want.length>46000)||
+            (Sounds.words(got.title).contains("preview")&&!Sounds.words(want.title).contains("preview"));
+    }
     static int rank(AudioTrackInfo want,AudioTrackInfo got){
         if(got.isStream||got.title==null||got.title.isBlank())return -1;
+        if(preview(want,got))return -1;
         if(want.length>0&&got.length>0&&Math.abs(want.length-got.length)>15000)return -1;
-        if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
+        if(validIsrc(want.isrc)&&validIsrc(got.isrc))return want.isrc.equalsIgnoreCase(got.isrc)?200:-1;
         String title=clean(want.title);
         if(Sounds.words(title).isEmpty()||Sounds.score(title,got.title,"",0,0)<60)return -1;
         var variants=Set.of("remix","cover","slowed","instrumental","karaoke","nightcore","live","sped","lofi","reverb");
@@ -81,11 +89,15 @@ final class Mirror extends DelegatedAudioTrack {
         var info=getInfo();
         String query=query(info);
         var options=new ArrayList<String>();
-        for(String prefix:ORDER)if(!core.cooling(Sounds.engines.get(prefix)))options.add(prefix);
+        for(String prefix:ORDER){
+            String engine=Sounds.engines.get(prefix);
+            if(catalog.equals("youtube-public")&&engine.equals("youtube"))continue;
+            if(!core.cooling(engine))options.add(prefix);
+        }
         if(!core.cooling("jiosaavn")&&core.manager.getSourceManagers().stream().anyMatch(src->"jiosaavn".equals(src.getSourceName())))options.add("jssearch");
         if(options.contains("ytmsearch")){
             if(!query.equals(clean(info.title)))options.add("short");
-            if(info.isrc!=null&&info.isrc.matches("[A-Za-z]{2}[A-Za-z0-9]{3}[0-9]{7}"))options.add("isrc");
+            if(validIsrc(info.isrc))options.add(0,"isrc");
         }
         Pick p=core.fast.first(options,180,key->key.equals("isrc")?find("ytsearch",info.isrc):
             key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90);

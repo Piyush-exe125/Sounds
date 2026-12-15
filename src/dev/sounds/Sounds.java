@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.LongAdder;
 public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
+    boolean publicMetadata=true;
+    final LongAdder publicMatches=new LongAdder();
     final LongAdder videoRetries=new LongAdder(),videoMatches=new LongAdder();
     final LongAdder started=new LongAdder();
     final Master.Metrics metrics=new Master.Metrics();
@@ -230,6 +232,15 @@ public class Sounds implements AudioSourceManager {
     public AudioItem loadItem(AudioPlayerManager m, AudioReference ref){
         if(ref.identifier==null)return null;
         if(ref.identifier.startsWith("https://")){
+            var song=publicMetadata?PublicCatalog.key(ref.identifier):null;
+            if(song!=null){
+                if(song.catalog().equals("jiosaavn")&&m.getSourceManagers().stream().anyMatch(src->"jiosaavn".equals(src.getSourceName()))){
+                    var nativeItem=catalogUrl(m,"jiosaavn",ref);
+                    if(nativeItem!=AudioReference.NO_TRACK)return nativeItem;
+                }
+                var item=PublicCatalog.load(this,song);
+                return item==null?AudioReference.NO_TRACK:item;
+            }
             String catalog=Mirror.host(ref.identifier);
             if(!catalog.isEmpty())return catalogUrl(m,catalog,ref);
         }
@@ -302,7 +313,7 @@ public class Sounds implements AudioSourceManager {
         String name=in.readUTF();
         if(name.equals(Mirror.CODEC)){
             String catalog=in.readUTF();
-            return Mirror.CATALOGS.contains(catalog)?new Mirror(this,catalog,info):null;
+            return (Mirror.CATALOGS.contains(catalog)||PublicCatalog.NAMES.contains(catalog))?new Mirror(this,catalog,info):null;
         }
         if(name.equals("sounds")||manager==null)return null;
         for(var src:manager.getSourceManagers())if(name.equals(src.getSourceName())){

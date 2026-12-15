@@ -21,7 +21,7 @@ lavalink:
   pluginsDir: "./plugins"
   defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.7.1}"
+    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:0.8.0}"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
@@ -64,6 +64,7 @@ plugins:
       mode: ULTRAPRO
     playback:
       autoRecovery: true
+      publicMetadata: true
       adaptiveBuffer: true
       midTrackRecovery: true
       parallelSearch: true
@@ -86,7 +87,7 @@ plugins:
       skipInitialization: true
     remoteCipher:
       url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/0.7.1"
+      userAgent: "Sounds/0.8.0"
   slugyzeon:
     sources:
       spotify: true

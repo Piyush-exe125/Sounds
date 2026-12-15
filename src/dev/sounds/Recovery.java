@@ -69,6 +69,7 @@ final class Recovery extends DelegatedAudioTrack {
     void run(Attempt attempt)throws Exception {
         if(!core.autoRecovery){attempt.play(primary);return;}
         var tried=new HashSet<String>();
+        if(originalInfo!=null&&originalInfo.uri!=null&&Sounds.youtubeUrl(originalInfo.uri))tried.add("youtube");
         String first=primary.getSourceManager().getSourceName();
         Exception original=null;
         InternalAudioTrack current=primary;

@@ -45,7 +45,7 @@ final class Backup {
                 if(!(candidate instanceof InternalAudioTrack t)||t instanceof Recovery||t instanceof Mirror||
                    t.getSourceManager()==null||!engine.equals(t.getSourceManager().getSourceName()))continue;
                 var i=t.getInfo();
-                if(i.isStream||i.title==null||i.title.isBlank())continue;
+                if(i.isStream||i.title==null||i.title.isBlank()||Mirror.preview(wanted,i))continue;
                 long delta=Math.abs(wanted.length-i.length);
                 if(resume&&(!t.isSeekable()||i.length<=0||wanted.length<=0||delta>3000))continue;
                 if(wanted.length>0&&i.length>0&&delta>15000)continue;
@@ -56,7 +56,7 @@ final class Backup {
         },t->1,1,resume?4500:11000);
     }
     static int rank(String title,String artist,AudioTrackInfo want,AudioTrackInfo got,boolean resume){
-        if(want.isrc!=null&&!want.isrc.isBlank()&&want.isrc.equalsIgnoreCase(got.isrc))return 200;
+        if(Mirror.validIsrc(want.isrc)&&Mirror.validIsrc(got.isrc))return want.isrc.equalsIgnoreCase(got.isrc)?200:-1;
         var tokens=Sounds.words(title);
         var found=Sounds.words(got.title);
         for(String variant:List.of("cover","remix","slowed","reverb","karaoke","live","sped","instrumental","nightcore","lofi"))
