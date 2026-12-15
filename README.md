@@ -1,8 +1,12 @@
-# Sounds 0.8.0 · Lavalink AIO
+# Sounds 0.8.1 · Lavalink AIO
 
 One plugin JAR for Lavalink 4. Tested with Java 21. Keep just one Sounds JAR in the plugins directory. For Maven installation use [application.auto.yml](application.auto.yml).
 
-[Download Sounds-0.8.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.8.0.jar) · [Configuration](application.example.yml)
+[Download Sounds-0.8.1.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-0.8.1.jar) · [Configuration](application.example.yml)
+
+## 0.8.1 playback recovery
+
+With autoRecovery and midTrackRecovery enabled, an interrupted seekable YouTube recording gets one fresh playback attempt at the last position before mirror lookup. Login-only failures and live streams skip this retry. No new settings are required. This cannot grant access to unavailable media or repair Discord voice disconnects.
 
 ## 0.8.0 link recovery and song matching
 
@@ -14,7 +18,7 @@ Set `plugins.sounds.playback.publicMetadata` to `false` to disable these public 
 
 ## 0.7.0 update
 
-Use the 0.8.0 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
+Use the 0.8.1 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
 
 - Ultra Pro favors official audio and penalizes signs of previews, demos and low quality reuploads. Backup queries start 100 ms apart. The bundled YouTube engine still negotiates stream formats. Search metadata cannot establish actual source fidelity or guarantee access.
 - Original, Ultra and Ultra Pro leave the PCM signal untouched. For processed sound, use applyQuality(sessionId, guildId, "Studio Pro") from bot.mjs or send this player PATCH body.
@@ -101,7 +105,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-0.8.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-0.8.1.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 2333. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -118,7 +122,7 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 0.8.0
+## YouTube mirrors in 0.8.1
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 

@@ -33,6 +33,18 @@ final class Recovery extends DelegatedAudioTrack {
         String text=msg.toString().toLowerCase(Locale.ROOT);
         return text.contains("requires login")||text.contains("sign in")||text.contains("login_required");
     }
+    static boolean interruptedStream(Throwable error){
+        for(int i=0;error!=null&&i<12;i++,error=error.getCause()){
+            if(error instanceof java.io.EOFException || error instanceof java.net.SocketException ||
+               error instanceof java.net.SocketTimeoutException)return true;
+            String detail=error.toString().toLowerCase(Locale.ROOT);
+            if(detail.contains("decoding the track")||detail.contains("mpegaactrackconsumer")||
+               detail.contains("eofexception")||detail.contains("connection reset"))return true;
+            for(var frame:error.getStackTrace())
+                if(frame.getClassName().endsWith(".MpegAacTrackConsumer"))return true;
+        }
+        return false;
+    }
     public void process(LocalAudioTrackExecutor executor)throws Exception {
         run(new Attempt(){
             public boolean started(){return executor.getAudioBuffer().hasReceivedFrames()||executor.getPosition()>0;}
@@ -73,13 +85,13 @@ final class Recovery extends DelegatedAudioTrack {
         String first=primary.getSourceManager().getSourceName();
         Exception original=null;
         InternalAudioTrack current=primary;
-        boolean resume=false;
+        boolean resume=false, reopened=false;
         for(int n=0;n<3;n++){
             String name=current.getSourceManager().getSourceName();
             tried.add(name);
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
             if(attempt.stopping())return;
-            if(n==0&&!core.cooling(first)||n>0){
+            if(reopened||n>0||!core.cooling(first)){
                 core.attempts.computeIfAbsent(name,k->new java.util.concurrent.atomic.LongAdder()).increment();
                 try{
                     attempt.play(current);
@@ -90,6 +102,23 @@ final class Recovery extends DelegatedAudioTrack {
                     resume=attempt.started();
                     if(resume&&(!core.midTrackRecovery||!primary.isSeekable()||attempt.position()<0||getInfo().length<=0||
                             attempt.position()>=getInfo().length-3000))throw e;
+                    // A fresh delegate reloads formats for the identical recording.
+                    // Keep the mirror budget intact and never loop on login-only errors.
+                    if(resume&&!reopened&&name.equals("youtube")&&attempt.position()>0&&interruptedStream(e)){
+                        reopened=true;
+                        var fresh=current.makeClone();
+                        if(fresh instanceof InternalAudioTrack replacement && fresh!=current && fresh.isSeekable()
+                                && Objects.equals(current.getIdentifier(),fresh.getIdentifier())){
+                            long point=attempt.position();
+                            if(attempt.stopping()||Thread.currentThread().isInterrupted())throw e;
+                            attempt.seek(point);
+                            Mirror.log.info("Sounds reopening YouTube stream once resumeMs={}",point);
+                            current=replacement;
+                            core.retries.increment();
+                            n--;
+                            continue;
+                        }
+                    }
                     core.failed(name,login(e));
                     if(original==null)original=e;
                 }

@@ -29,9 +29,38 @@ final class CheckResume {
                 public void process(LocalAudioTrackExecutor e)throws Exception{
                     frame(e,42000);
                     if(!ready.await(4,TimeUnit.SECONDS))throw new AssertionError("first frame");
-                    throw new IOException("MPEG decode error");
+                    throw new java.io.EOFException("MPEG decode error");
+                }
+                protected AudioTrack makeShallowClone(){return new CheckPlayback.Song(src){
+                    public void process(LocalAudioTrackExecutor e)throws Exception{throw new java.io.EOFException();}
+                };} 
+            };
+            var retryReady=new CountDownLatch(1);
+            var broken=new CheckPlayback.Song(new CheckPlayback.Fake("youtube")){
+                public void process(LocalAudioTrackExecutor e)throws Exception{
+                    frame(e,42000);
+                    if(!retryReady.await(4,TimeUnit.SECONDS))throw new AssertionError("retry frame");
+                    throw new IOException("TVHTML5: Something went wrong when decoding the track. WEB: This video requires login.");
+                }
+                protected AudioTrack makeShallowClone(){
+                    return new CheckPlayback.Song(src){
+                        public void process(LocalAudioTrackExecutor e)throws Exception{
+                            long[] seek={-1};
+                            e.executeProcessingLoop(()->frame(e,seek[0]+20),pos->seek[0]=pos,false);
+                        }
+                    };
                 }
             };
+            var retryPlayer=m.createPlayer();
+            retryPlayer.playTrack(new Recovery(core,broken));
+            var before=retryPlayer.provide(4,TimeUnit.SECONDS);
+            retryReady.countDown();
+            var after=retryPlayer.provide(5,TimeUnit.SECONDS);
+            if(before==null||after==null||after.getTimecode()!=42020||core.retries.sum()!=1)
+                throw new AssertionError("same video resume");
+            retryPlayer.destroy();
+            if(Recovery.interruptedStream(new IOException("This video requires login.")))throw new AssertionError();
+            System.out.println("YouTube mixed decode/login error resumed same ID at 42020ms");
             var alternate=new CheckPlayback.Fake("gaana"){
                 public AudioItem loadItem(com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager a,AudioReference r){
                     return new CheckPlayback.Song(this){
@@ -51,6 +80,7 @@ final class CheckResume {
             if(first==null||first.getTimecode()!=42000||next==null||next.getTimecode()!=42020)
                 throw new AssertionError("resume timestamp "+(next==null?"missing":next.getTimecode()));
             player.destroy();
+            if(core.retries.sum()!=3)throw new AssertionError("one reopen then alternate");
             if(!Recovery.login(new IOException("Sign in to confirm you’re not a bot")))throw new AssertionError();
             if(!Backup.title("Dhun (Official Video) | Film").equals("Dhun"))throw new AssertionError();
             System.out.println("MPEG failure after 42000ms recovered at 42020ms");
