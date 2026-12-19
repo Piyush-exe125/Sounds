@@ -40,6 +40,7 @@ final class Backup {
             String engine=Sounds.engines.get(prefix);
             if(Thread.currentThread().isInterrupted())return null;
             var item=core.lookup(core.manager,prefix,query);
+            if(Mirror.log.isDebugEnabled())Mirror.log.debug("Backup lookup {} returned {} results",prefix,Sounds.tracks(item).size());
             InternalAudioTrack best=null;
             int high=59;
             for(var candidate:Sounds.tracks(item).stream().limit(12).toList()){
@@ -52,6 +53,7 @@ final class Backup {
                 if(resume&&(!t.isSeekable()||i.length<=0||wanted.length<=0||delta>3000))continue;
                 if(wanted.length>0&&i.length>0&&delta>15000)continue;
                 int points=mirror?Mirror.rank(wanted,i):rank(full,artist,wanted,i,resume);
+                if(Mirror.log.isDebugEnabled())Mirror.log.debug("Backup candidate engine={} points={} lengthDeltaMs={} title='{}'",engine,points,delta,i.title);
                 if(points>high){high=points;best=t;}
             }
             return best;

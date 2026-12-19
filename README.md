@@ -1,14 +1,18 @@
-# Sounds 3.1.2 · Lavalink AIO
+# Sounds 3.1.3 · Lavalink AIO
 
 One plugin JAR for Lavalink 4. Tested with Java 21. Keep just one Sounds JAR in the plugins directory. For Maven installation use [application.auto.yml](application.auto.yml).
 
-[Download Sounds-3.1.2.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.2.jar) · [Configuration](application.example.yml)
+[Download Sounds-3.1.3.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.3.jar) · [Configuration](application.example.yml)
 
-## 3.1.2 binary release
+## 3.1.3 invalid filters, YouTube IP blocks and empty searches
 
-The root and Maven JARs are the same maintainer-supplied binary. Source equivalence has not been verified.
+An invalid player filter, such as tremolo with frequency 0, makes Lavalink fail while building the filter chain. Lavalink reports that as "Something went wrong when decoding the track", so earlier versions treated it as a provider failure: they retried YouTube, searched mirrors and put healthy clients on cooldown. Sounds now recognises filter-chain failures, stops at once, leaves provider and client health untouched and fails the track with a message such as "Invalid player filter (tremolo): Frequency <= 0". GET /v4/sounds/providers reports these as filterErrors. Fix the payload in your bot. bot.mjs exports sanitizeFilters(filters), which drops out-of-range tremolo, vibrato and timescale values, and applyQuality now uses it.
 
-SHA-256 `8539278388cb355434e9a8dde0b20b9de77705b52783719284286fadc6907f08`
+When three different videos fail with login errors within 60 seconds, Sounds treats it as an IP or session block rather than three age-gated videos. YouTube then cools down as a whole for at least 180 seconds, mirror providers are tried first and the optional Discord webhook is notified. GET /v4/sounds/health reports youtubeIpFlags. A successful YouTube playback clears the cooldown. Check oauth, poToken and visitorData, or use a proxy or rotating IPv6 block, if it keeps happening.
+
+A plain text search no longer returns nothing when every provider is on cooldown. Cooldowns now only reorder the providers, and all of them are tried again if none is left.
+
+Set the dev.sounds logger to DEBUG to see every backup lookup result count and candidate score. This shows why "Sounds recovery no match" occurred.
 
 ## 3.1.1 YouTube recovery
 
@@ -32,7 +36,7 @@ Check authenticated GET /v4/sounds/engine and /v4/sounds/diagnostics while playi
 
 ## Stability and diagnostics
 
-For a manual upgrade, stop one node, move the previous Sounds JAR out of its plugins folder, install the new JAR and remove only the Sounds Maven dependency. Keep the existing private node settings. For a managed install use the 3.1.2 dependency instead and check SOUNDS_VERSION for an older override. Verify the version with GET /v4/info on each node before moving traffic.
+For a manual upgrade, stop one node, move the previous Sounds JAR out of its plugins folder, install the new JAR and remove only the Sounds Maven dependency. Keep the existing private node settings. For a managed install use the 3.1.3 dependency instead and check SOUNDS_VERSION for an older override. Verify the version with GET /v4/info on each node before moving traffic.
 
 The following settings live under plugins.sounds. Older configurations use these defaults.
 
@@ -69,7 +73,7 @@ Set `plugins.sounds.playback.publicMetadata` to `false` to disable these public 
 
 ## 0.7.0 update
 
-Use the 3.1.2 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
+Use the 3.1.3 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
 
 - Ultra Pro favors official audio and penalizes signs of previews, demos and low quality reuploads. Backup queries start 100 ms apart. The bundled YouTube engine still negotiates stream formats. Search metadata cannot establish actual source fidelity or guarantee access.
 - Original, Ultra and Ultra Pro leave the PCM signal untouched. For processed sound, use applyQuality(sessionId, guildId, "Studio Pro") from bot.mjs or send this player PATCH body.
@@ -156,7 +160,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-3.1.2.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-3.1.3.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 25518. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.

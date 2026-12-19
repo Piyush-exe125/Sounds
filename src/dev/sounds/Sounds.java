@@ -60,13 +60,37 @@ public class Sounds implements AudioSourceManager {
     boolean coolingTrack(String name,String id){
         return cooling(name)||(healthCheck&&"youtube".equals(name)&&blockedVideos.getOrDefault(id,0L)>System.currentTimeMillis());
     }
+    // Login errors on several different videos within a minute mean YouTube is rejecting this IP, not one age-gated video.
+    private static final int IP_FLAG_VIDEOS=3;
+    private static final long IP_FLAG_WINDOW_MS=60_000;
+    private final Map<String,Long> recentLogin=new LinkedHashMap<>();
+    final LongAdder youtubeIpFlags=new LongAdder();
+    private boolean youtubeIpFlagged(String id,long now){
+        synchronized(recentLogin){
+            recentLogin.put(String.valueOf(id),now);
+            recentLogin.values().removeIf(seen->now-seen>IP_FLAG_WINDOW_MS);
+            if(recentLogin.size()<IP_FLAG_VIDEOS)return false;
+            recentLogin.clear();
+            return true;
+        }
+    }
     void failed(String name,boolean login,String id){
         errors.computeIfAbsent(name,k->new LongAdder()).increment();
         playbackErrors.increment();
         if(login)loginFailures.increment();
         if(!healthCheck)return;
         if(login&&"youtube".equals(name)){
-            blockedVideos.put(id,System.currentTimeMillis()+stability.cooldown*1000L);
+            long now=System.currentTimeMillis();
+            blockedVideos.put(id,now+stability.cooldown*1000L);
+            if(youtubeIpFlagged(id,now)){
+                int seconds=Math.max(180,stability.cooldown*2);
+                until.put("youtube",now+seconds*1000L);
+                youtubeIpFlags.increment();
+                cache.clear();fast.invalidate("youtube");
+                Mirror.log.warn("Sounds YouTube rejected {} different videos with login errors in {}s. Treating it as an IP or session block for {}s; "+
+                    "recovery providers go first. Check youtube oauth, poToken/visitorData or proxy settings.",IP_FLAG_VIDEOS,IP_FLAG_WINDOW_MS/1000,seconds);
+                Alerts.notifyCooldown("youtube",true,seconds);
+            }
             return;
         }
         if(login||consecutive.merge(name,1,Integer::sum)>=2){
@@ -88,7 +112,7 @@ public class Sounds implements AudioSourceManager {
             blockedVideos.values().removeIf(expiry->expiry<=now);
             videoCount=blockedVideos.size();
         }
-        return Map.of("videoCooldowns",videoCount,"formatErrors",formatErrors.sum(),"retries",retries.sum(),"loginErrors",loginFailures.sum(),"playbackErrors",playbackErrors.sum(),
+        return Map.of("videoCooldowns",videoCount,"formatErrors",formatErrors.sum(),"retries",retries.sum(),"loginErrors",loginFailures.sum(),"youtubeIpFlags",youtubeIpFlags.sum(),"playbackErrors",playbackErrors.sum(),
             "cooldownMs",cooldowns,"order",recovery,"registered",manager==null?List.of():
               manager.getSourceManagers().stream().map(AudioSourceManager::getSourceName).toList());
     }
@@ -304,6 +328,8 @@ public class Sounds implements AudioSourceManager {
         long seconds=fields.length==2&&fields[1].matches("[0-9]{1,5}")?Long.parseLong(fields[1]):0;
         record Match(AudioTrack track,int rank){}
         var order=providers.stream().filter(p->!cooling(engines.getOrDefault(p,p))).toList();
+        // A cooldown should reorder providers, never turn every search into "no results".
+        if(order.isEmpty())order=providers;
         Match match=fast.first(order,300,p->{
             Match top=null;
             for(var tr:tracks(lookup(m,p,q)).stream().limit(15).toList()){

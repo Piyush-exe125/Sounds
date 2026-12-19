@@ -42,6 +42,7 @@ public class Check {
    CheckResume.test();
    CheckStability.test();
    CheckEngine.test();
+   CheckFilter.test();
    System.out.println("Ranking, fallback, cache, prefix isolation and no-match checks passed");
  }
 }

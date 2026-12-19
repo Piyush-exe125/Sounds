@@ -71,6 +71,31 @@ export const podcasts=name=>sounds('podcasts',{name})
 
 export const quality = () => sounds('quality')
 
+// Lavalink accepts out-of-range filter values on PATCH and only fails later, while the track starts.
+// The track then dies with a confusing "Something went wrong when decoding the track" error.
+// Run every filters object through this before sending it. Invalid effects are dropped with a warning.
+export function sanitizeFilters(filters = {}) {
+  const out = {...filters}
+  const num = v => (v === undefined || v === null ? undefined : Number(v))
+  const inRange = (v, min, max, includeMin = false) =>
+    v === undefined || (Number.isFinite(v) && (includeMin ? v >= min : v > min) && v <= max)
+  const drop = (name, why) => { console.warn(`[sounds] dropped invalid ${name} filter: ${why}`); delete out[name] }
+  for (const [name, maxFrequency] of [['tremolo', Infinity], ['vibrato', 14]]) {
+    const f = out[name]
+    if (f === undefined) continue
+    if (f === null || typeof f !== 'object') { delete out[name]; continue }
+    if (!inRange(num(f.frequency), 0, maxFrequency)) drop(name, 'frequency must be > 0' + (maxFrequency < Infinity ? ` and <= ${maxFrequency}` : ''))
+    else if (!inRange(num(f.depth), 0, 1)) drop(name, 'depth must be > 0 and <= 1')
+  }
+  const t = out.timescale
+  if (t && typeof t === 'object') {
+    for (const key of ['speed', 'pitch', 'rate']) {
+      if (!inRange(num(t[key]), 0, Infinity)) { drop('timescale', `${key} must be > 0`); break }
+    }
+  }
+  return out
+}
+
 // Call after a player exists. Use the same Lavalink node and session as the bot.
 export async function applyQuality(sessionId, guildId, mode) {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId) || !/^[0-9]{1,20}$/.test(guildId)) throw Error('Invalid player IDs')
@@ -78,7 +103,7 @@ export async function applyQuality(sessionId, guildId, mode) {
   const url = new URL('/v4/sessions/'+sessionId+'/players/'+guildId,process.env.LL_URL||'http://127.0.0.1:2333')
   if (!process.env.LL_PASSWORD || (url.protocol!=='https:' && url.hostname!=='127.0.0.1')) throw Error('Check private node settings')
   const response = await fetch(url,{method:'PATCH',redirect:'error',signal:AbortSignal.timeout(8000),
-    headers:{Authorization:process.env.LL_PASSWORD,'Content-Type':'application/json'},body:JSON.stringify({volume:100,filters})})
+    headers:{Authorization:process.env.LL_PASSWORD,'Content-Type':'application/json'},body:JSON.stringify({volume:100,filters:sanitizeFilters(filters)})})
   if (!response.ok) throw Error('Quality update failed '+response.status)
   return (await response.json()).filters
 }

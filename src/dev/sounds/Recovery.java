@@ -27,6 +27,43 @@ final class Recovery extends DelegatedAudioTrack {
             if(failure instanceof InterruptedException || failure instanceof CancellationException)return true;
         return false;
     }
+    /**
+     * True when the failure came from building the player's filter chain (invalid tremolo, vibrato, timescale values and similar).
+     * That is a bot payload problem. No provider, client or mirror can fix it, so it must not penalise them or trigger retries.
+     * youtube-source attaches per-client failures as suppressed exceptions, so those are inspected too.
+     */
+    static boolean filterFailure(Throwable error){return filterCause(error,0)!=null;}
+    private static Throwable filterCause(Throwable error,int depth){
+        for(int i=0;error!=null&&i<16&&depth<4;i++,error=error.getCause()){
+            for(var frame:error.getStackTrace()){
+                String type=frame.getClassName(),method=frame.getMethodName();
+                if(type.endsWith(".UserProvidedAudioFilters")&&(method.equals("<init>")||method.equals("buildFragment")))return error;
+                if(type.startsWith("lavalink.server.player.filters.")&&(method.equals("build")||method.equals("buildChain")))return error;
+            }
+            for(Throwable extra:error.getSuppressed()){
+                Throwable found=filterCause(extra,depth+1);
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
+    static com.sedmelluq.discord.lavaplayer.tools.FriendlyException filterError(Throwable error){
+        Throwable cause=filterCause(error,0);
+        String name="unknown";
+        if(cause!=null)for(var frame:cause.getStackTrace()){
+            String type=frame.getClassName();
+            int at=type.indexOf("lavadsp.");
+            if(at>=0){
+                String rest=type.substring(at+8);
+                int end=rest.indexOf('.');
+                if(end>0){name=rest.substring(0,end);break;}
+            }
+        }
+        String detail=cause==null||cause.getMessage()==null?"":": "+cause.getMessage();
+        return new com.sedmelluq.discord.lavaplayer.tools.FriendlyException(
+            "Invalid player filter ("+name+")"+detail+". Fix the filters sent in the player update; no provider can fix this.",
+            com.sedmelluq.discord.lavaplayer.tools.FriendlyException.Severity.COMMON,error);
+    }
     static boolean login(Throwable ex){
         StringBuilder msg=new StringBuilder();
         for(int i=0;ex!=null&&i<10;i++,ex=ex.getCause())msg.append(ex.toString());
@@ -34,6 +71,7 @@ final class Recovery extends DelegatedAudioTrack {
         return text.contains("requires login")||text.contains("sign in")||text.contains("login_required");
     }
     static boolean interruptedStream(Throwable error){
+        if(filterFailure(error))return false;
         for(int i=0;error!=null&&i<12;i++,error=error.getCause()){
             if(error instanceof java.io.EOFException || error instanceof java.net.SocketException ||
                error instanceof java.net.SocketTimeoutException)return true;
@@ -81,8 +119,9 @@ final class Recovery extends DelegatedAudioTrack {
                         throw new java.io.IOException("Provider ended without audio frames on this attempt");
                     }
                 }catch(Exception ex){
-                    if(youtube)core.engine.finish(!cancelled(ex)&&!stopping());
-                    if(meter!=null)meter.finish(!cancelled(ex)&&!stopping());
+                    boolean blame=!cancelled(ex)&&!stopping()&&!filterFailure(ex);
+                    if(youtube)core.engine.finish(blame);
+                    if(meter!=null)meter.finish(blame);
                     throw ex;
                 }finally{
                     if(youtube)core.engine.finish(false);
@@ -120,6 +159,13 @@ final class Recovery extends DelegatedAudioTrack {
                     return;
                 }catch(Exception e){
                     if(cancelled(e)||attempt.stopping()||getInfo().isStream)throw e;
+                    if(filterFailure(e)){
+                        // Not a provider fault: no retry, no mirror search, no cooldown, no client penalty.
+                        core.stability.filterErrors.increment();
+                        var friendly=filterError(e);
+                        Mirror.log.warn("Sounds stopped recovery: {}",friendly.getMessage());
+                        throw friendly;
+                    }
                     if(name.equals("youtube"))core.stability.note(e);
                     resume=attempt.started();
                     if(resume&&(!core.midTrackRecovery||!primary.isSeekable()||attempt.position()<0||getInfo().length<=0||
@@ -165,6 +211,7 @@ final class Recovery extends DelegatedAudioTrack {
                     try{attempt.play(primary);core.success(first,primary.getIdentifier());return;}
                     catch(Exception e){
                         if(cancelled(e)||attempt.stopping()||attempt.started()||getInfo().isStream)throw e;
+                        if(filterFailure(e))throw filterError(e);
                         core.failed(first,login(e),primary.getIdentifier());
                         throw e;
                     }
