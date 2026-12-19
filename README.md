@@ -1,8 +1,14 @@
-# Sounds 3.1.1 · Lavalink AIO
+# Sounds 3.1.2 · Lavalink AIO
 
 One plugin JAR for Lavalink 4. Tested with Java 21. Keep just one Sounds JAR in the plugins directory. For Maven installation use [application.auto.yml](application.auto.yml).
 
-[Download Sounds-3.1.1.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.1.jar) · [Configuration](application.example.yml)
+[Download Sounds-3.1.2.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.2.jar) · [Configuration](application.example.yml)
+
+## 3.1.2 binary release
+
+The root and Maven JARs are the same maintainer-supplied binary. Source equivalence has not been verified.
+
+SHA-256 `8539278388cb355434e9a8dde0b20b9de77705b52783719284286fadc6907f08`
 
 ## 3.1.1 YouTube recovery
 
@@ -26,7 +32,7 @@ Check authenticated GET /v4/sounds/engine and /v4/sounds/diagnostics while playi
 
 ## Stability and diagnostics
 
-For a manual upgrade, stop one node, move the previous Sounds JAR out of its plugins folder, install the new JAR and remove only the Sounds Maven dependency. Keep the existing private node settings. For a managed install use the 3.1.1 dependency instead and check SOUNDS_VERSION for an older override. Verify the version with GET /v4/info on each node before moving traffic.
+For a manual upgrade, stop one node, move the previous Sounds JAR out of its plugins folder, install the new JAR and remove only the Sounds Maven dependency. Keep the existing private node settings. For a managed install use the 3.1.2 dependency instead and check SOUNDS_VERSION for an older override. Verify the version with GET /v4/info on each node before moving traffic.
 
 The following settings live under plugins.sounds. Older configurations use these defaults.
 
@@ -63,7 +69,7 @@ Set `plugins.sounds.playback.publicMetadata` to `false` to disable these public 
 
 ## 0.7.0 update
 
-Use the 3.1.1 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
+Use the 3.1.2 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
 
 - Ultra Pro favors official audio and penalizes signs of previews, demos and low quality reuploads. Backup queries start 100 ms apart. The bundled YouTube engine still negotiates stream formats. Search metadata cannot establish actual source fidelity or guarantee access.
 - Original, Ultra and Ultra Pro leave the PCM signal untouched. For processed sound, use applyQuality(sessionId, guildId, "Studio Pro") from bot.mjs or send this player PATCH body.
@@ -150,7 +156,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-3.1.1.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-3.1.2.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 25518. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
