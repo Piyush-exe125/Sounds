@@ -57,7 +57,12 @@ final class Recovery extends DelegatedAudioTrack {
             public void play(InternalAudioTrack track)throws Exception {
                 track.setUserData(getUserData());
                 Meter meter=executor.getAudioBuffer() instanceof Meter m?m:null;
+                boolean youtube="youtube".equals(track.getSourceManager().getSourceName());
                 if(meter!=null)meter.begin(track.getSourceManager().getSourceName());
+                if(youtube){
+                    core.engine.begin();
+                    if(meter!=null)meter.onFirstFrame=core.engine::firstFrame;
+                }
                 try{
                     java.util.concurrent.Future<?> warm=null;
                     if(core.autoRecovery&&core.stability.warm&&core.stability.retries>0&&core.fast.enabled&&
@@ -76,9 +81,11 @@ final class Recovery extends DelegatedAudioTrack {
                         throw new java.io.IOException("Provider ended without audio frames on this attempt");
                     }
                 }catch(Exception ex){
+                    if(youtube)core.engine.finish(!cancelled(ex)&&!stopping());
                     if(meter!=null)meter.finish(!cancelled(ex)&&!stopping());
                     throw ex;
                 }finally{
+                    if(youtube)core.engine.finish(false);
                     if(meter!=null)meter.finish(!stopping()&&!Thread.currentThread().isInterrupted());
                 }
 
@@ -105,11 +112,11 @@ final class Recovery extends DelegatedAudioTrack {
             tried.add(name);
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
             if(attempt.stopping())return;
-            if(reopened||n>0||core.stability.retries==0||!core.cooling(first)){
+            if(reopened||n>0||core.stability.retries==0||!core.coolingTrack(first,primary.getIdentifier())){
                 core.attempts.computeIfAbsent(name,k->new java.util.concurrent.atomic.LongAdder()).increment();
                 try{
                     attempt.play(current);
-                    core.success(name);
+                    core.success(name,current.getIdentifier());
                     return;
                 }catch(Exception e){
                     if(cancelled(e)||attempt.stopping()||getInfo().isStream)throw e;
@@ -142,7 +149,7 @@ final class Recovery extends DelegatedAudioTrack {
                             continue;
                         }
                     }
-                    core.failed(name,login(e));
+                    core.failed(name,login(e),current.getIdentifier());
                     if(original==null)original=e;
                 }
             }
@@ -155,10 +162,10 @@ final class Recovery extends DelegatedAudioTrack {
                 if(original==null){
                     // A cooldown can be specific to another video. Account for this probe, too.
                     core.attempts.computeIfAbsent(first,k->new java.util.concurrent.atomic.LongAdder()).increment();
-                    try{attempt.play(primary);core.success(first);return;}
+                    try{attempt.play(primary);core.success(first,primary.getIdentifier());return;}
                     catch(Exception e){
                         if(cancelled(e)||attempt.stopping()||attempt.started()||getInfo().isStream)throw e;
-                        core.failed(first,login(e));
+                        core.failed(first,login(e),primary.getIdentifier());
                         throw e;
                     }
                 }

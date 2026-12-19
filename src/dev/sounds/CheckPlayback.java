@@ -63,11 +63,14 @@ final class CheckPlayback {
             player.playTrack(track);
             if(player.provide(4,java.util.concurrent.TimeUnit.SECONDS)==null)throw new AssertionError("no backup frame");
             player.destroy();
-            for(String url:List.of(link+"&list=RDabcdefghijk","https://youtu.be/zzzzzzzzzzz")){
+            var recovered=core.loadItem(manager,new AudioReference(link+"&list=RDabcdefghijk",null));
+            if(!(recovered instanceof Recovery r)||!r.getIdentifier().equals("abcdefghijk")||core.mixSeeds.sum()!=1)
+                throw new AssertionError("Mix did not restore original video");
+            for(String url:List.of(link+"&list=RDabcdefghijk&index=5",link+"&list=RDzzzzzzzzzzz",link+"&list=PLabcdefghijk","https://youtu.be/zzzzzzzzzzz")){
                 try{core.loadItem(manager,new AudioReference(url,null));throw new AssertionError("wrong ID or playlist");}
                 catch(IllegalStateException expected){}
             }
-            if(core.videoRetries.sum()!=2||core.videoMatches.sum()!=1)throw new AssertionError();
+            if(core.videoRetries.sum()!=3||core.videoMatches.sum()!=2)throw new AssertionError();
             System.out.println("Video lookup failure -> exact second match -> backup audio passed, rejected wrong ID and preserved playlist failure");
         }finally{manager.shutdown();}
     }
@@ -99,8 +102,10 @@ final class CheckPlayback {
                     if(names.size()==2)throw new IOException("unavailable");
                 }
             });
-            if(!names.equals(List.of("youtube","gaana","soundcloud"))||!core.cooling("youtube")||
+            if(!names.equals(List.of("youtube","gaana","soundcloud"))||core.cooling("youtube")||
+                !core.coolingTrack("youtube",decoded.getIdentifier())||core.coolingTrack("youtube","another1234")||
                 core.retries.sum()!=2||core.loginFailures.sum()!=1)throw new AssertionError(names);
+            core.success("youtube",decoded.getIdentifier());
             core.until.clear();
             for(boolean started:List.of(true,false)){
                 try{

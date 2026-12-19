@@ -20,26 +20,53 @@ final class Engine {
     private final Map<YoutubeAudioSourceManager,View> views=new IdentityHashMap<>();
     private final LongAdder routed=new LongAdder(),opus=new LongAdder(),fallback=new LongAdder();
     private volatile boolean incompatible;
+    // youtube-source attempts clients serially on the playback worker. A format
+    // response alone is not a successful start. Track the pending client until PCM/Opus arrives.
+    private final ThreadLocal<Attempt> playing=new ThreadLocal<>();
+    final class Attempt {
+        Health pending;
+        void next(){
+            if(pending!=null)pending.outcome(false,cooldownSeconds);
+            pending=null;
+        }
+        void firstFrame(){
+            if(pending!=null)pending.outcome(true,cooldownSeconds);
+            pending=null;
+        }
+    }
+    void begin(){playing.set(new Attempt());}
+    void firstFrame(){var a=playing.get();if(a!=null)a.firstFrame();}
+    void finish(boolean failed){
+        var a=playing.get();
+        playing.remove();
+        if(a!=null&&failed)a.next();
+    }
 
     static final class Health {
         long successes,failures,until,latency;
         int streak;
+        long starts,afterFormatErrors;
+        synchronized void outcome(boolean started,int seconds){
+            if(started){starts++;streak=0;until=0;}
+            else{afterFormatErrors++;penalize(System.currentTimeMillis(),seconds);}
+        }
+        private void penalize(long now,int seconds){
+            if(++streak>=2){until=now+seconds*1000L;streak=0;}
+        }
         synchronized void record(boolean ok,long ms,long now,int seconds){
             if(ok){
                 successes++;
-                streak=0;
-                until=0;
                 latency=successes==1?ms:(3*latency+ms)/4;
             }else{
                 failures++;
-                if(++streak>=2){until=now+seconds*1000L;streak=0;}
+                penalize(now,seconds);
             }
         }
         synchronized int cost(long now){
             return (until>now?10000:0)+streak*1500+(successes<3?0:(int)Math.min(10,latency/100)*100);
         }
         synchronized Map<String,Long> snapshot(){
-            return Map.of("formatsReady",successes,"formatErrors",failures,"latencyMs",latency,
+            return Map.of("audioStarts",starts,"failedAfterFormat",afterFormatErrors,"formatsReady",successes,"formatErrors",failures,"latencyMs",latency,
                 "deprioritizedMs",Math.max(0,until-System.currentTimeMillis()));
         }
     }
@@ -84,12 +111,15 @@ final class Engine {
             if(!method.getName().equals("loadFormats")){
                 try{return method.invoke(c,args);}catch(InvocationTargetException ex){throw ex.getCause();}
             }
+            var attempt=playing.get();
+            if(attempt!=null)attempt.next();
             long start=System.nanoTime();
             try{
                 var list=c.loadFormats(owner,(HttpInterface)args[1],(String)args[2]);
                 StreamFormat selected=choose(list);
                 if(selected==null)throw new IllegalStateException("Missing audio format");
                 health(c).record(true,TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start),System.currentTimeMillis(),cooldownSeconds);
+                if(attempt!=null)attempt.pending=health(c);
                 return new TrackFormats(list.getFormats(),list.getPlayerScriptUrl()){
                     public StreamFormat getBestFormat(){return selected;}
                 };

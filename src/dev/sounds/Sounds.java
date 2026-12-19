@@ -14,7 +14,7 @@ public class Sounds implements AudioSourceManager {
     final Engine engine=new Engine();
     final Stability stability=new Stability();
     boolean publicMetadata=true;
-    final LongAdder publicMatches=new LongAdder();
+    final LongAdder publicMatches=new LongAdder(),mixSeeds=new LongAdder();
     final LongAdder videoRetries=new LongAdder(),videoMatches=new LongAdder();
     final LongAdder started=new LongAdder();
     final Master.Metrics metrics=new Master.Metrics();
@@ -53,11 +53,22 @@ public class Sounds implements AudioSourceManager {
         return base+bonus-meter.penalty(engines.getOrDefault(prefix,prefix));
     }
     boolean cooling(String name){return healthCheck&&until.getOrDefault(name,0L)>System.currentTimeMillis();}
-    void failed(String name,boolean login){
+    private final Map<String,Long> blockedVideos=Collections.synchronizedMap(new LinkedHashMap<String,Long>(){
+        private static final long serialVersionUID=1L;
+        protected boolean removeEldestEntry(Map.Entry<String,Long> e){return size()>512;}
+    });
+    boolean coolingTrack(String name,String id){
+        return cooling(name)||(healthCheck&&"youtube".equals(name)&&blockedVideos.getOrDefault(id,0L)>System.currentTimeMillis());
+    }
+    void failed(String name,boolean login,String id){
         errors.computeIfAbsent(name,k->new LongAdder()).increment();
         playbackErrors.increment();
         if(login)loginFailures.increment();
         if(!healthCheck)return;
+        if(login&&"youtube".equals(name)){
+            blockedVideos.put(id,System.currentTimeMillis()+stability.cooldown*1000L);
+            return;
+        }
         if(login||consecutive.merge(name,1,Integer::sum)>=2){
             until.put(name,System.currentTimeMillis()+stability.cooldown*1000L);
             consecutive.remove(name);
@@ -65,11 +76,19 @@ public class Sounds implements AudioSourceManager {
             Alerts.notifyCooldown(name,login,stability.cooldown);
         }
     }
-    void success(String name){consecutive.remove(name);until.remove(name);}
+    void success(String name,String id){
+        if("youtube".equals(name))blockedVideos.remove(id);
+        consecutive.remove(name);until.remove(name);}
     Map<String,Object> health(){
         Map<String,Long> cooldowns=new TreeMap<>();
         until.forEach((k,v)->{if(cooling(k))cooldowns.put(k,Math.max(0L,v-System.currentTimeMillis()));});
-        return Map.of("formatErrors",formatErrors.sum(),"retries",retries.sum(),"loginErrors",loginFailures.sum(),"playbackErrors",playbackErrors.sum(),
+        int videoCount;
+        synchronized(blockedVideos){
+            long now=System.currentTimeMillis();
+            blockedVideos.values().removeIf(expiry->expiry<=now);
+            videoCount=blockedVideos.size();
+        }
+        return Map.of("videoCooldowns",videoCount,"formatErrors",formatErrors.sum(),"retries",retries.sum(),"loginErrors",loginFailures.sum(),"playbackErrors",playbackErrors.sum(),
             "cooldownMs",cooldowns,"order",recovery,"registered",manager==null?List.of():
               manager.getSourceManagers().stream().map(AudioSourceManager::getSourceName).toList());
     }

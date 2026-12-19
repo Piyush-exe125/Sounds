@@ -48,6 +48,19 @@ final class CheckEngine {
             var clients=view.getClients();
             check(clients[0].getIdentifier().equals("TVHTML5")&&manager.getClients()[0]==first);
             check(clients[0].loadFormats(view,null,"abcdefghijk").getBestFormat()==high);
+            for(int i=0;i<2;i++){
+                engine.begin();
+                clients[0].loadFormats(view,null,"abcdefghijk");
+                engine.finish(true);
+            }
+            check(engine.health(other).snapshot().get("failedAfterFormat")==2);
+            check(engine.health(other).snapshot().get("deprioritizedMs")>0);
+            engine.begin();
+            clients[0].loadFormats(view,null,"abcdefghijk");
+            engine.firstFrame();
+            engine.finish(false);
+            check(engine.health(other).snapshot().get("audioStarts")==1);
+            check(engine.health(other).snapshot().get("deprioritizedMs")==0);
             engine.adaptive=false;
             check(view.getClients()[0].getIdentifier().equals("WEB"));
             engine.enabled=false;

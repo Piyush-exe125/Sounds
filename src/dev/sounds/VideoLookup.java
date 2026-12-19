@@ -19,6 +19,24 @@ final class VideoLookup {
         else if(path.matches("/(shorts|embed|live)/[A-Za-z0-9_-]{11}"))video=path.substring(path.lastIndexOf('/')+1);
         return video!=null&&video.matches("[A-Za-z0-9_-]{11}")?video:null;
     }
+    static String mixSeed(String link){
+        if(!Sounds.youtubeUrl(link))return null;
+        var uri=URI.create(link);
+        String query=uri.getRawQuery();
+        if(!"/watch".equals(uri.getRawPath())||query==null)return null;
+        String video=null,list=null;
+        for(String part:query.split("&")){
+            if(part.startsWith("index="))return null;
+            if(part.startsWith("v=")){
+                if(video!=null)return null;
+                video=part.substring(2);
+            }else if(part.startsWith("list=")){
+                if(list!=null)return null;
+                list=part.substring(5);
+            }
+        }
+        return video!=null&&video.matches("[A-Za-z0-9_-]{11}")&&("RD"+video).equals(list)?video:null;
+    }
     static AudioItem load(Sounds core,AudioPlayerManager m,AudioReference ref,
             com.sedmelluq.discord.lavaplayer.source.AudioSourceManager src){
         String link=ref.identifier;
@@ -26,10 +44,22 @@ final class VideoLookup {
         try{
             var item=link.contains("list=")&&link.length()<512
                 ?core.fast.cached(link,()->src.loadItem(m,ref)):src.loadItem(m,ref);
-            if(item!=null&&item!=AudioReference.NO_TRACK)return core.wrapResult(item);
+            if(item!=null&&item!=AudioReference.NO_TRACK&&
+               (!(item instanceof AudioPlaylist p)||!p.getTracks().isEmpty()||mixSeed(link)==null||!core.autoRecovery))
+                return core.wrapResult(item);
         }catch(RuntimeException ex){
             if(Recovery.cancelled(ex)||!core.autoRecovery)throw ex;
             failure=ex;
+        }
+        String seed=mixSeed(link);
+        if(seed!=null&&core.autoRecovery&&!Thread.currentThread().isInterrupted()){
+            var single=load(core,m,new AudioReference("https://www.youtube.com/watch?v="+seed,null),src);
+            if(single instanceof AudioTrack t&&
+              (seed.equals(t.getIdentifier())||t instanceof Mirror&&seed.equals(id(t.getInfo().uri)))){
+                core.mixSeeds.increment();
+                Mirror.log.info("Sounds unavailable Mix recovered its selected video only");
+                return t;
+            }
         }
         String video=id(link);
         if(video!=null&&core.autoRecovery&&!Thread.currentThread().isInterrupted()){

@@ -80,6 +80,7 @@ final class Meter implements AudioFrameBuffer {
     private final AudioFrameBuffer delegate;
     private final Stats stats;
     private Counter pending,current;
+    Runnable onFirstFrame;
     private long start,lastNanos,lastMs;
     Meter(Stats stats,AudioFrameBuffer delegate){this.stats=stats;this.delegate=delegate;}
     void begin(String provider){
@@ -91,7 +92,7 @@ final class Meter implements AudioFrameBuffer {
     void finish(boolean failed){
         if(current!=null){current.active.decrement();current=null;}
         if(failed&&pending!=null)pending.failures.increment();
-        pending=null;
+        pending=null;onFirstFrame=null;
     }
     public void consume(AudioFrame f)throws InterruptedException{
         boolean audio=!f.isTerminator();
@@ -111,6 +112,7 @@ final class Meter implements AudioFrameBuffer {
             if(pending!=null){
                 pending.addLatency(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
                 pending=null;
+                if(onFirstFrame!=null){onFirstFrame.run();onFirstFrame=null;}
             }
         }
     }
