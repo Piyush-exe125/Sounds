@@ -38,6 +38,13 @@ final class CheckStability {
                 return null;
             });
             require(st.rejected.sum()==1);
+            var counter=new Meter.Counter();
+            for(int j=1;j<=256;j++)counter.addLatency(j);
+            var recent=counter.recent();
+            require(recent.get("samples")==128&&recent.get("p50Ms")==192&&recent.get("p95Ms")==250);
+            require(FastLookup.pressured(.91,.2,0)&&FastLookup.pressured(.1,.95,0)&&FastLookup.pressured(-1,.1,16));
+            require(!FastLookup.pressured(-1,.3,0));
+            core.fast.overloadProtection=false;
             var ran=new CountDownLatch(1);
             core.fast.warm(()->true,ran::countDown);
             require(ran.await(3,TimeUnit.SECONDS));

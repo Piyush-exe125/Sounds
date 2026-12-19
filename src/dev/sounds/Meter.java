@@ -48,10 +48,27 @@ final class Meter implements AudioFrameBuffer {
         }
     }
     static final class Counter {
+        private final long[] samples=new long[128];
+        private int cursor,count;
+        synchronized void addLatency(long ms){
+            samples[cursor]=ms;
+            cursor=(cursor+1)%samples.length;
+            count=Math.min(count+1,samples.length);
+            latency.add(ms);
+            started.increment();
+        }
+        synchronized Map<String,Long> recent(){
+            long[] sorted=Arrays.copyOf(samples,count);
+            Arrays.sort(sorted);
+            if(count==0)return Map.of("samples",0L);
+            return Map.of("samples",(long)count,"p50Ms",sorted[(count-1)/2],
+                "p95Ms",sorted[(95*count-1)/100],"maxMs",sorted[count-1]);
+        }
         final LongAdder active=new LongAdder(),started=new LongAdder(),latency=new LongAdder(),failures=new LongAdder();
         Map<String,Object> report(){
             long ok=started.sum(),bad=failures.sum();
             var data=new LinkedHashMap<String,Object>();
+            data.put("recentFirstFrame",recent());
             data.put("activeAttempts",active.sum());
             data.put("producedFrames",ok);
             data.put("failedBeforeFrames",bad);
@@ -70,6 +87,7 @@ final class Meter implements AudioFrameBuffer {
         current=pending;current.active.increment();
         lastNanos=0;start=System.nanoTime();
     }
+    boolean waitingForFrame(){return pending!=null;}
     void finish(boolean failed){
         if(current!=null){current.active.decrement();current=null;}
         if(failed&&pending!=null)pending.failures.increment();
@@ -91,8 +109,8 @@ final class Meter implements AudioFrameBuffer {
         if(bytes>0&&ms>0){
             stats.bytes.add(bytes);stats.millis.add(ms);stats.frames.increment();
             if(pending!=null){
-                pending.latency.add(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
-                pending.started.increment();pending=null;
+                pending.addLatency(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start));
+                pending=null;
             }
         }
     }

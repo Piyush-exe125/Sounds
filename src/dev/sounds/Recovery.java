@@ -70,14 +70,18 @@ final class Recovery extends DelegatedAudioTrack {
                     }
                     try{processDelegate(core.engine.route(track),executor);}
                     finally{if(warm!=null)warm.cancel(false);}
+                    // A seek or a previous delegate can leave the executor marked started.
+                    if((meter==null?!started():meter.waitingForFrame())&&!stopping()&&!Thread.currentThread().isInterrupted()){
+                        core.stability.emptyAttempts.increment();
+                        throw new java.io.IOException("Provider ended without audio frames on this attempt");
+                    }
                 }catch(Exception ex){
                     if(meter!=null)meter.finish(!cancelled(ex)&&!stopping());
                     throw ex;
                 }finally{
                     if(meter!=null)meter.finish(!stopping()&&!Thread.currentThread().isInterrupted());
                 }
-                if(!started()&&!Thread.currentThread().isInterrupted()&&executor.getState()!=AudioTrackState.STOPPING)
-                    throw new java.io.IOException("Provider ended before the first audio frame");
+
             }
         });
     }

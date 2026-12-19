@@ -27,6 +27,7 @@ public final class Bind implements AudioPlayerManagerConfiguration {
         engine.validate=env.getProperty(root+"engine.formatValidation",Boolean.class,true);
         engine.preferOpus=env.getProperty(root+"audio.preferOpus",Boolean.class,true);
         engine.cooldownSeconds=limit(env.getProperty(root+"engine.clientCooldownSeconds",Integer.class,45),5,300);
+        sounds.fast.overloadProtection=env.getProperty(root+"protection.overloadProtection",Boolean.class,true);
         sounds.fast.fallbackDelayMs=limit(env.getProperty(root+"playback.fallbackDelayMs",Integer.class,500),250,5000);
         var policy=sounds.stability;
         policy.strict=env.getProperty(root+"mirror.strictVersions",Boolean.class,true);

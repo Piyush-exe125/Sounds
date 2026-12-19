@@ -148,10 +148,24 @@ final class FastLookup {
         Thread t=new Thread(r,"sounds-fallback");t.setDaemon(true);return t;
     });
     int fallbackDelayMs=500;
+    boolean overloadProtection=true;
+    final LongAdder skippedWarmups=new LongAdder();
+    static boolean pressured(double cpu,double heap,int queued){
+        return cpu>=.90||heap>=.90||queued>=16;
+    }
+    private boolean overloaded(){
+        if(!overloadProtection)return false;
+        var runtime=Runtime.getRuntime();
+        double heap=(double)(runtime.totalMemory()-runtime.freeMemory())/runtime.maxMemory();
+        var os=java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        double cpu=os instanceof com.sun.management.OperatingSystemMXBean bean?bean.getProcessCpuLoad():-1;
+        return pressured(cpu,heap,workers.getQueue().size());
+    }
     Future<?> warm(BooleanSupplier needed,Runnable prepare){
         try{
             return timer.schedule(()->{
                 if(!needed.getAsBoolean())return;
+                if(overloaded()){skippedWarmups.increment();return;}
                 try{warmers.execute(()->{if(needed.getAsBoolean())prepare.run();});}
                 catch(RejectedExecutionException ignored){busy.increment();}
             },fallbackDelayMs,MILLISECONDS);
@@ -167,7 +181,7 @@ final class FastLookup {
         }
     }
     Map<String,Object> report(){
-        return Map.of("active",workers.getActiveCount(),"queued",workers.getQueue().size(),"inFlight",pendingLoads.size(),
+        return Map.of("skippedWarmups",skippedWarmups.sum(),"overloadProtection",overloadProtection,"active",workers.getActiveCount(),"queued",workers.getQueue().size(),"inFlight",pendingLoads.size(),
             "capacity",workers.getMaximumPoolSize(),"cacheEntries",size());
     }
     void clear(){cache.clear();}

@@ -32,7 +32,7 @@ final class CheckResume {
                     throw new java.io.EOFException("MPEG decode error");
                 }
                 protected AudioTrack makeShallowClone(){return new CheckPlayback.Song(src){
-                    public void process(LocalAudioTrackExecutor e)throws Exception{throw new java.io.EOFException();}
+                    public void process(LocalAudioTrackExecutor e)throws Exception{return; /* empty reopened stream */}
                 };} 
             };
             var retryReady=new CountDownLatch(1);
@@ -80,7 +80,7 @@ final class CheckResume {
             if(first==null||first.getTimecode()!=42000||next==null||next.getTimecode()!=42020)
                 throw new AssertionError("resume timestamp "+(next==null?"missing":next.getTimecode()));
             player.destroy();
-            if(core.retries.sum()!=3)throw new AssertionError("one reopen then alternate");
+            if(core.stability.emptyAttempts.sum()!=1||core.retries.sum()!=3)throw new AssertionError("one reopen then alternate");
             if(!Recovery.login(new IOException("Sign in to confirm you’re not a bot")))throw new AssertionError();
             if(!Backup.title("Dhun (Official Video) | Film").equals("Dhun"))throw new AssertionError();
             System.out.println("MPEG failure after 42000ms recovered at 42020ms");

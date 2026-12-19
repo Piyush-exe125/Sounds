@@ -7,6 +7,7 @@ import java.util.regex.*;
 import com.sedmelluq.discord.lavaplayer.track.*;
 
 final class Stability {
+    final LongAdder emptyAttempts=new LongAdder();
     boolean refresh=true, strict=true, warm=true;
     int retries=2, cooldown=90, budget=4000, maxParallel=4;
     final LongAdder reopens=new LongAdder(), misses=new LongAdder(), warmed=new LongAdder(), rejected=new LongAdder();
@@ -59,7 +60,7 @@ final class Stability {
     Map<String,Object> report(){
         var data=new TreeMap<String,Object>();
         pools.forEach((key,p)->data.put(key,p.report()));
-        return Map.of("search",data,"youtubeClientFailures",clientFailures,"youtubeFailureTypes",reasons,
+        return Map.of("emptyAttempts",emptyAttempts.sum(),"search",data,"youtubeClientFailures",clientFailures,"youtubeFailureTypes",reasons,
             "perProviderLimit",maxParallel,"limited",rejected.sum(),"reopened",reopens.sum(),
             "noMirror",misses.sum(),"backupLookupsStarted",warmed.sum());
     }
