@@ -119,6 +119,10 @@ final class CheckPlayback {
             player.playTrack(decoded.makeClone());
             var frame=player.provide(4,java.util.concurrent.TimeUnit.SECONDS);
             if(frame==null||frame.getTimecode()!=20||core.retries.sum()!=3)throw new AssertionError("Missing recovered audio");
+            // A consumer can read the frame before Meter.consume records its counters.
+            long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
+            while(core.meter.providers.get("gaana").started.sum()==0 && System.nanoTime()<deadline)
+                Thread.sleep(5);
             player.destroy();
             if(core.meter.frames.sum()<1||core.meter.report().get("averageOutputKbps")==null||
                core.meter.providers.get("gaana").started.sum()<1||
