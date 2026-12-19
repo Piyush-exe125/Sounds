@@ -22,7 +22,7 @@ final class FastLookup {
     private record Entry(long expires,AudioItem value){}
     private final Map<String,Entry> cache=Collections.synchronizedMap(new LinkedHashMap<>(){
         private static final long serialVersionUID=1L;
-        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>maxEntries;}
+        @Override protected boolean removeEldestEntry(Map.Entry<String,FastLookup.Entry> e){return size()>maxEntries;}
     });
     private final ScheduledThreadPoolExecutor timer=new ScheduledThreadPoolExecutor(1,r->{
         var thread=new Thread(r,"sounds-cache-cleaner");thread.setDaemon(true);return thread;

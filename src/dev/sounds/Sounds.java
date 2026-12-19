@@ -187,7 +187,7 @@ public class Sounds implements AudioSourceManager {
     record Entry(long expires, AudioTrack track){}
     private final Map<String,Entry> cache=Collections.synchronizedMap(new LinkedHashMap<>(){
         private static final long serialVersionUID=1L;
-        protected boolean removeEldestEntry(Map.Entry<String,Entry> e){return size()>Math.min(256,fast.maxEntries);}
+        @Override protected boolean removeEldestEntry(Map.Entry<String,Sounds.Entry> e){return size()>Math.min(256,fast.maxEntries);}
     });
     public String getSourceName(){return "sounds";}
     static Set<String> words(String s){
