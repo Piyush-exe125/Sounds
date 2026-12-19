@@ -1,0 +1,30 @@
+name: Sounds YouTube live
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Sounds-*.jar'
+      - 'checks/YouTubeProbe.java'
+      - 'checks/youtube.sh'
+      - '.github/workflows/youtube-live.yml'
+  schedule:
+    - cron: '21 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: sounds-youtube-live
+  cancel-in-progress: false
+jobs:
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 11
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bash checks/youtube.sh
