@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.LongAdder;
 public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
+    final Engine engine=new Engine();
     final Stability stability=new Stability();
     boolean publicMetadata=true;
     final LongAdder publicMatches=new LongAdder();
@@ -324,5 +325,5 @@ public class Sounds implements AudioSourceManager {
         }
         return null;
     }
-    public void shutdown(){cache.clear();fast.close();}
+    public void shutdown(){cache.clear();fast.close();engine.close();}
 }

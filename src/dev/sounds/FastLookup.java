@@ -147,13 +147,14 @@ final class FastLookup {
     private final ThreadPoolExecutor warmers=new ThreadPoolExecutor(0,2,10,SECONDS,new SynchronousQueue<>(),r->{
         Thread t=new Thread(r,"sounds-fallback");t.setDaemon(true);return t;
     });
+    int fallbackDelayMs=500;
     Future<?> warm(BooleanSupplier needed,Runnable prepare){
         try{
             return timer.schedule(()->{
                 if(!needed.getAsBoolean())return;
                 try{warmers.execute(()->{if(needed.getAsBoolean())prepare.run();});}
                 catch(RejectedExecutionException ignored){busy.increment();}
-            },1200,MILLISECONDS);
+            },fallbackDelayMs,MILLISECONDS);
         }catch(RejectedExecutionException ignored){return null;}
     }
     void invalidate(String engine){

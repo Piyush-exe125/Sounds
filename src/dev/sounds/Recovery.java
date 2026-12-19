@@ -68,7 +68,7 @@ final class Recovery extends DelegatedAudioTrack {
                             Backup.select(core,wanted,Set.of("youtube"),originalInfo!=null,false);
                         });
                     }
-                    try{processDelegate(track,executor);}
+                    try{processDelegate(core.engine.route(track),executor);}
                     finally{if(warm!=null)warm.cancel(false);}
                 }catch(Exception ex){
                     if(meter!=null)meter.finish(!cancelled(ex)&&!stopping());

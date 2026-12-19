@@ -1,18 +1,32 @@
-# Sounds 2.0.0 · Lavalink AIO
+# Sounds 3.0.0 · Lavalink AIO
 
 One plugin JAR for Lavalink 4. Tested with Java 21. Keep just one Sounds JAR in the plugins directory. For Maven installation use [application.auto.yml](application.auto.yml).
 
-[Download Sounds-2.0.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-2.0.0.jar) · [Configuration](application.example.yml)
+[Download Sounds-3.0.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.0.0.jar) · [Configuration](application.example.yml)
 
-## 2.0.0 stability and diagnostics
+## 3.0.0 YouTube playback engine
 
-For a manual upgrade, stop one node, move the previous Sounds JAR out of its plugins folder, install the new JAR and remove only the Sounds Maven dependency. Keep the existing private node settings. For a managed install use the 2.0.0 dependency instead and check SOUNDS_VERSION for an older override. Verify the version with GET /v4/info on each node before moving traffic.
+Sounds now selects the client order and audio format for non-live YouTube recordings handled by Sounds recovery. The bundled youtube-source 1.18.2 still loads metadata and formats, handles authentication and opens the stream. This is a custom playback layer. It does not implement an independent YouTube extractor or grant access to unavailable recordings.
+
+Client priorities are per node. A failed format lookup lowers priority. Two consecutive failures push the client to the end for 45 seconds by default. Other clients stay available. Eligible stereo WebM Opus tracks are ranked by bitrate within the default audio track. When none qualify, the upstream format selection applies. The estimate measures format lookup time, not audio delivered to Discord.
+
+Check authenticated GET /v4/sounds/engine and /v4/sounds/diagnostics while playing a recording. Compare routed, opusSelected, setupFailures and each client's formatsReady and formatErrors counters. These are in-memory metrics. An empty clients object at startup is expected. Set plugins.sounds.engine.enabled to false and restart to restore the original YouTube playback path while retaining mirror recovery. Live streams keep their existing path.
+
+## Stability and diagnostics
+
+For a manual upgrade, stop one node, move the previous Sounds JAR out of its plugins folder, install the new JAR and remove only the Sounds Maven dependency. Keep the existing private node settings. For a managed install use the 3.0.0 dependency instead and check SOUNDS_VERSION for an older override. Verify the version with GET /v4/info on each node before moving traffic.
 
 The following settings live under plugins.sounds. Older configurations use these defaults.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| playback.warmFallback | true | After 1200 ms without YouTube audio, prefetch metadata for an alternate recording. Requires caching, parallel search, recovery and a positive retry count. Up to two background searches may run. Disable to avoid extra provider calls. |
+| engine.enabled | true | Use the Sounds client and format selector. |
+| engine.adaptivePriority | true | Reorder clients after failures or slow format responses. |
+| engine.clientCooldownSeconds | 45 | Lower priority for 5 to 300 seconds after repeated failures. |
+| engine.formatValidation | true | Check HTTPS stream URLs and reject zero-length formats. |
+| audio.preferOpus | true | Prefer eligible stereo Opus audio. |
+| playback.fallbackDelayMs | 500 | Wait 250 to 5000 ms before requesting backup metadata. |
+| playback.warmFallback | true | After 500 ms by default without YouTube audio, prefetch metadata for an alternate recording. Requires caching, parallel search, recovery and a positive retry count. Up to two background searches may run. Disable to avoid extra provider calls. |
 | playback.streamRefresh | true | One additional same-video reopen for an interrupted stream, including an early transport failure. |
 | playback.maxRetries | 2 | Maximum mirror switches from 0 to 4. The stream refresh has a separate limit. |
 | playback.mirrorTimeoutMs | 4000 | Budget for each mirror search round, from 500 to 10000 ms. Provider playback has separate timeouts. |
@@ -21,7 +35,7 @@ The following settings live under plugins.sounds. Older configurations use these
 | protection.maxConcurrentPerProvider | 4 | Limit simultaneous uncached prefix lookups per engine from 1 to 8. |
 | audio.masterHeadroomDb | 0 | Add 0 to 9 dB of headroom to processed Master presets only. ULTRAPRO preserves the original audio path. |
 
-Use authenticated GET /v4/sounds/providers for aggregate client errors and provider lookup timings, /v4/sounds/performance for heap and pool usage and /v4/sounds/diagnostics for a combined snapshot. Client failures come from reported exceptions. Cooldowns apply to the provider. The bundled YouTube library controls individual clients and cipher handling. Voice reconnects and node migration remain bot responsibilities.
+Use authenticated GET /v4/sounds/providers for aggregate client errors and provider lookup timings, /v4/sounds/performance for heap and pool usage and /v4/sounds/diagnostics for a combined snapshot. Client failures come from reported exceptions. Cooldowns apply to the provider. The bundled YouTube library implements the clients and cipher handling. Voice reconnects and node migration remain bot responsibilities.
 
 ## 0.8.1 playback recovery
 
@@ -37,7 +51,7 @@ Set `plugins.sounds.playback.publicMetadata` to `false` to disable these public 
 
 ## 0.7.0 update
 
-Use the 2.0.0 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
+Use the 3.0.0 dependency and set plugins.sounds.audio.mode to ULTRAPRO. An existing ULTRA override keeps the previous ranking. The plugin runs in one JAR. Keep secrets on your private node.
 
 - Ultra Pro favors official audio and penalizes signs of previews, demos and low quality reuploads. Backup queries start 100 ms apart. The bundled YouTube engine still negotiates stream formats. Search metadata cannot establish actual source fidelity or guarantee access.
 - Original, Ultra and Ultra Pro leave the PCM signal untouched. For processed sound, use applyQuality(sessionId, guildId, "Studio Pro") from bot.mjs or send this player PATCH body.
@@ -124,7 +138,7 @@ Use [application.auto.yml](application.auto.yml) with a private LAVALINK_SERVER_
 ## Existing server or Pterodactyl
 
 1. Stop the server and back up the existing configuration and plugins elsewhere.
-2. Put only Sounds-2.0.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
+2. Put only Sounds-3.0.0.jar in plugins/. Remove separate YouTube, SlugYZeon, NothingLink and LavaSrc downloads from the old config.
 3. Copy application.example.yml to application.yml alongside Lavalink.jar. Set LAVALINK_SERVER_PASSWORD privately or replace the placeholder in your local file with a strong random password. Use the same password in your bot. Never commit this file.
 4. The default address is 127.0.0.1 and the default port is 25518. On Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and SERVER_PORT to the allocation, or set the values directly in the local YAML. Restrict connections to your bot. Use HTTPS for remote access.
 5. Restart and check /v4/info with the Authorization header. Look for sounds under plugins. The bundled YouTube provider needs the legacy Lavalink YouTube source disabled as shown in the example.
@@ -141,7 +155,7 @@ java -jar Lavalink.jar
 
 On Windows use python instead of python3. The installer downloads a pinned Lavalink server, verifies its SHA-256, copies the single AIO JAR and generates a password in node/application.yml. Existing node folders are preserved.
 
-## YouTube mirrors in 2.0.0
+## YouTube mirrors
 
 Use spsearch:, amsearch: or azsearch: followed by the artist and song, or pass supported Spotify, Apple Music and Amazon Music HTTPS links unchanged. sounds:sp:, sounds:apple:, sounds:amazon: and sounds:itunes: also work. SlugYZeon supplies Spotify and Amazon metadata by default. Apple searches and numeric song and album links use the iTunes catalog without a token. Album lookups request up to 200 entries. Availability depends on region and upstream services.
 
