@@ -45,9 +45,9 @@ final class Engine {
     static final class Health {
         long successes,failures,until,latency;
         int streak;
-        long starts,afterFormatErrors;
+        long starts,afterFormatErrors,lastStart;
         synchronized void outcome(boolean started,int seconds){
-            if(started){starts++;streak=0;until=0;}
+            if(started){starts++;lastStart=System.currentTimeMillis();streak=0;until=0;}
             else{afterFormatErrors++;penalize(System.currentTimeMillis(),seconds);}
         }
         private void penalize(long now,int seconds){
@@ -63,7 +63,9 @@ final class Engine {
             }
         }
         synchronized int cost(long now){
-            return (until>now?10000:0)+streak*1500+(successes<3?0:(int)Math.min(10,latency/100)*100);
+            // Prefer a client with recent audio over one that only returned formats.
+            int proven=lastStart>0&&now>=lastStart&&now-lastStart<120000&&streak==0&&until<=now?1100:0;
+            return -proven+(until>now?10000:0)+streak*1500+(successes<3?0:(int)Math.min(10,latency/100)*100);
         }
         synchronized Map<String,Long> snapshot(){
             return Map.of("audioStarts",starts,"failedAfterFormat",afterFormatErrors,"formatsReady",successes,"formatErrors",failures,"latencyMs",latency,

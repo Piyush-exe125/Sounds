@@ -57,6 +57,17 @@ final class CheckStability {
                 public void play(InternalAudioTrack t)throws Exception{if(n.incrementAndGet()==1)throw new EOFException();}
             });
             require(n.get()==2);
+            var calls503=new AtomicInteger();
+            retry.run(new Recovery.Attempt(){
+                public boolean started(){return false;}
+                public void play(InternalAudioTrack t)throws Exception{
+                    if(calls503.incrementAndGet()==1)throw new IOException("HTTP 503");
+                }
+            });
+            require(calls503.get()==2&&!Recovery.interruptedStream(new IOException("HTTP 429")));
+            var mixed=new Stability();mixed.note(new IOException("This video requires login. EOFException. Must find sig function. No supported audio streams available. Video unavailable"));
+            for(String key:List.of("stream","login","cipher","format","unavailable"))
+                require(mixed.report().get("youtubeFailureTypes").toString().contains(key+"=1"));
             st.refresh=false;
             try{
                 retry.run(new Recovery.Attempt(){

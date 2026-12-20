@@ -61,6 +61,10 @@ final class CheckEngine {
             engine.finish(false);
             check(engine.health(other).snapshot().get("audioStarts")==1);
             check(engine.health(other).snapshot().get("deprioritizedMs")==0);
+            var fresh=client("MWEB",formats);
+            check(engine.ordered(new Client[]{fresh,other})[0]==other);
+            engine.health(other).outcome(false,45);
+            check(engine.ordered(new Client[]{fresh,other})[0]==fresh);
             engine.adaptive=false;
             check(view.getClients()[0].getIdentifier().equals("WEB"));
             engine.enabled=false;

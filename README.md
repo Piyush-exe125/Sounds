@@ -1,8 +1,12 @@
-# Sounds 3.1.3 · Lavalink AIO
+# Sounds 3.1.4 · Lavalink AIO
 
 One plugin JAR for Lavalink 4. Tested with Java 21. Keep just one Sounds JAR in the plugins directory. For Maven installation use [application.auto.yml](application.auto.yml).
 
-[Download Sounds-3.1.3.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.3.jar) · [Configuration](application.example.yml)
+[Download Sounds-3.1.4.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.4.jar) · [Configuration](application.example.yml)
+
+## 3.1.4 YouTube playback
+
+Adaptive ordering favors clients that delivered audio within two minutes. A failure removes that preference. Stream refresh now covers HTTP 502/503/504 within the existing one-reopen limit on eligible tracks. Failure counters can record multiple causes per attempt. Access restrictions can still prevent playback. The bundled extractor remains youtube-source 1.18.2.
 
 ## 3.1.3 invalid filters, YouTube IP blocks and empty searches
 

@@ -52,10 +52,18 @@ final class Stability {
             String key=clients.contains(m.group(1))?m.group(1):"OTHER";
             clientFailures.computeIfAbsent(key,k->new LongAdder()).increment();
         }
-        String lower=message.toLowerCase(Locale.ROOT);
-        String reason=Recovery.interruptedStream(error)?"stream":Recovery.login(error)?"login":
-            lower.contains("cipher")?"cipher":lower.contains("format")?"format":"other";
-        reasons.computeIfAbsent(reason,k->new LongAdder()).increment();
+        Set<String> seen=new HashSet<>();
+        if(Recovery.interruptedStream(error))seen.add("stream");
+        if(Recovery.login(error))seen.add("login");
+        for(int i=0;error!=null&&i<10;i++,error=error.getCause()){
+            String lower=error.toString().toLowerCase(Locale.ROOT);
+            if(lower.contains("cipher")||lower.contains("sig function")||lower.contains("action functions"))seen.add("cipher");
+            if(lower.contains("format")||lower.contains("no supported audio"))seen.add("format");
+            if(lower.contains("unavailable"))seen.add("unavailable");
+            if(Recovery.TEMPORARY.matcher(lower).find())seen.add("upstream5xx");
+        }
+        if(seen.isEmpty())seen.add("other");
+        for(String reason:seen)reasons.computeIfAbsent(reason,k->new LongAdder()).increment();
     }
     Map<String,Object> report(){
         var data=new TreeMap<String,Object>();

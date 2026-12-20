@@ -70,13 +70,15 @@ final class Recovery extends DelegatedAudioTrack {
         String text=msg.toString().toLowerCase(Locale.ROOT);
         return text.contains("requires login")||text.contains("sign in")||text.contains("login_required");
     }
+    static final java.util.regex.Pattern TEMPORARY=java.util.regex.Pattern.compile(
+        "(?:http(?:/1[.]1)?|status(?: code)?(?: for [a-z ]+)?|response code)[: =]+(?:502|503|504)\\b");
     static boolean interruptedStream(Throwable error){
         if(filterFailure(error))return false;
         for(int i=0;error!=null&&i<12;i++,error=error.getCause()){
             if(error instanceof java.io.EOFException || error instanceof java.net.SocketException ||
                error instanceof java.net.SocketTimeoutException)return true;
             String detail=error.toString().toLowerCase(Locale.ROOT);
-            if(detail.contains("decoding the track")||detail.contains("mpegaactrackconsumer")||
+            if(TEMPORARY.matcher(detail).find()||detail.contains("decoding the track")||detail.contains("mpegaactrackconsumer")||
                detail.contains("eofexception")||detail.contains("connection reset"))return true;
             for(var frame:error.getStackTrace())
                 if(frame.getClassName().endsWith(".MpegAacTrackConsumer"))return true;
