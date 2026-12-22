@@ -207,8 +207,8 @@ Use the new configuration. Under lavalink.server.sources set youtube and soundcl
 
 Melo can send ytmsearch:Khat, ytsearch:Khat and scsearch:aarzu directly. A failed SoundCloud batch with unsupported formats triggers up to three individual lookups. On a failed search Sounds tries alternate engines. For supported encoded search results the source name becomes sounds. Playback may switch to a matching recording on another provider at most twice. Direct URLs outside supported handlers, live streams and non-encodable results do not get this protection. A replacement may be a different recording. Avoid duplicates by disabling bot-side retries for the same exception.
 
-- SOUNDS_RECOVERY defaults to gnsearch,scsearch,ytmsearch. YouTube and YouTube Music count as one engine. Only add jssearch or dzsearch after configuring provider access.
-- SOUNDS_PROVIDERS sets the smart search order. Default is ytmsearch,gnsearch,scsearch.
+- SOUNDS_RECOVERY defaults to gnsearch,scsearch,jssearch,ytmsearch. YouTube and YouTube Music count as one engine. Configure native provider access for JioSaavn playback.
+- SOUNDS_PROVIDERS sets the smart search order. Default is ytmsearch,ytsearch,gnsearch,scsearch,jssearch.
 - GET /v4/sounds/health returns registered managers, retry counts, login errors, unsupported format errors and cooldowns. Two consecutive non-login playback failures trigger a configurable cooldown (90 seconds by default) for that engine. These are observations, not live uptime probes.
 - Optional SOUNDS_DISCORD_WEBHOOK sends aggregate cooldown alerts at most once per minute. Leave unset to disable. Never commit a webhook URL.
 
