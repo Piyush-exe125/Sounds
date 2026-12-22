@@ -90,15 +90,16 @@ final class Mirror extends DelegatedAudioTrack {
         var info=getInfo();
         String query=query(info);
         var options=new ArrayList<String>();
-        for(String prefix:ORDER){
+        boolean jio=catalog.equals("jiosaavn");
+        for(String prefix:jio?List.of("gnsearch","scsearch","ytmsearch","ytsearch"):ORDER){
             String engine=Sounds.engines.get(prefix);
             if(catalog.equals("youtube-public")&&engine.equals("youtube"))continue;
             if(!core.cooling(engine))options.add(prefix);
         }
-        if(!core.cooling("jiosaavn")&&core.manager.getSourceManagers().stream().anyMatch(src->"jiosaavn".equals(src.getSourceName())))options.add("jssearch");
+        if(!jio&&!core.cooling("jiosaavn")&&core.manager.getSourceManagers().stream().anyMatch(src->"jiosaavn".equals(src.getSourceName())))options.add("jssearch");
         if(options.contains("ytmsearch")){
             if(!query.equals(clean(info.title)))options.add("short");
-            if(validIsrc(info.isrc))options.add(0,"isrc");
+            if(validIsrc(info.isrc))options.add(jio?options.size():0,"isrc");
         }
         Pick p=core.fast.first(options,180,key->key.equals("isrc")?find("ytsearch",info.isrc):
             key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90,core.stability.budget);

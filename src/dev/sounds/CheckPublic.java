@@ -33,6 +33,12 @@ final class CheckPublic {
             new Bind(core).configure(m);
             m.registerSourceManager(core);
             m.registerSourceManager(new CheckPlayback.Fake("gaana"));
+            var hits=Sounds.tracks(core.loadItem(m,new com.sedmelluq.discord.lavaplayer.track.AudioReference("jssearch:Khat Singer",null)));
+            if(hits.isEmpty()||!(hits.get(0) instanceof Recovery r)||!"gaana".equals(r.primary.getSourceManager().getSourceName()))
+                throw new AssertionError("keyless jssearch without YouTube");
+            var jio=PublicCatalog.key("https://www.jiosaavn.com/song/khat/abcd1234?ref=share");
+            var songInfo=PublicCatalog.parse(jio,data.replace(song,jio.url()).replace("Song","Khat").replace("Artist","Singer").replace("bySinger","byArtist").replace("PT3M15S","PT4M"));
+            if(songInfo==null||new Mirror(core,jio.catalog(),songInfo).resolve()==null)throw new AssertionError("Jio public metadata match");
             var t=new Mirror(core,video.catalog(),info);
             var decoded=(Mirror)m.decodeTrackDetails(t.getInfo(),m.encodeTrackDetails(t));
             var selected=decoded.resolve();

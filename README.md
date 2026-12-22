@@ -1,4 +1,4 @@
-# Sounds 5.1.1
+# Sounds 5.1.2
 
 A single music plugin for Lavalink 4. Tested locally with Lavalink 4.2.2 and Java 21.
 
@@ -7,7 +7,7 @@ A single music plugin for Lavalink 4. Tested locally with Lavalink 4.2.2 and Jav
 Choose one method.
 
 - Maven — copy [application.auto.yml](application.auto.yml) to application.yml. Lavalink downloads the pinned version on startup. Change the version to upgrade.
-- Manual — put [Sounds-5.1.1.jar](Sounds-5.1.1.jar) in plugins and copy [application.example.yml](application.example.yml) to application.yml.
+- Manual — put [Sounds-5.1.2.jar](Sounds-5.1.2.jar) in plugins and copy [application.example.yml](application.example.yml) to application.yml.
 
 Set LAVALINK_SERVER_PASSWORD in the hosting panel and use the same password in your bot. The default address is 127.0.0.1 and the default port is 25518. On container hosts set SERVER_ADDRESS to 0.0.0.0, use the allocated SERVER_PORT and restrict access to the bot. Keep a single Sounds version installed. The JAR includes youtube-source snapshot aec0f81f607d3a1a74065255d8b2e5557854cbe0, LavaSrc and SlugYZeon. Avoid duplicate plugin installations.
 
@@ -20,7 +20,7 @@ Set LAVALINK_SERVER_PASSWORD in the hosting panel and use the same password in y
 | ytmsearch:Husn | Searches YouTube Music. |
 | scsearch:Husn | Searches SoundCloud. |
 | gnsearch:Husn | Searches Gaana when available. |
-| jssearch:Husn | Uses JioSaavn when configured. Metadata alone does not provide native audio. |
+| jssearch:Husn | Uses configured JioSaavn or searches Gaana, SoundCloud, YouTube Music and YouTube in that order without a JioSaavn key. |
 | spsearch:Husn, amsearch:Husn, azsearch:Husn | Looks up Spotify, Apple Music or Amazon Music metadata and searches for matching audio. |
 
 Provider availability and authentication vary. A search hit does not verify a playable stream. The legacy YouTube and SoundCloud switches are disabled because the bundle supplies those managers.
@@ -39,3 +39,5 @@ Version 5 removes the lyrics, radio, stations and podcasts endpoints, related bo
 ## Test
 
 Run bash checks/run.sh for regression tests and bash checks/youtube.sh for live original-stream probes. Neither validates a Discord voice session. Use bash build.sh Lavalink.jar to rebuild.
+
+For keyless search, leave plugins.lavasrc.sources.jiosaavn disabled. Public JioSaavn song links require accessible title and artist metadata. If a page is blocked, try jssearch:Artist Song. This mode uses other providers for audio and does not supply native JioSaavn streams as YouTube backups.

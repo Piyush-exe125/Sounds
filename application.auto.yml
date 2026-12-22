@@ -4,7 +4,7 @@ server:
 
 lavalink:
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:5.1.1"
+    - dependency: "com.github.Piyush-exe125:sounds:5.1.2"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:

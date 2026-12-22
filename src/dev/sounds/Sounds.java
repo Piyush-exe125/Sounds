@@ -209,7 +209,13 @@ public class Sounds implements AudioSourceManager {
         }
         if(prefix.equals("jssearch")&&m.getSourceManagers().stream().noneMatch(src->"jiosaavn".equals(src.getSourceName()))){
             textFallbacks.increment();
-            return routed(m,"ytmsearch",query);
+            order.clear();
+            for(String p:List.of("gnsearch","scsearch","ytmsearch","ytsearch")){
+                String source=engines.get(p);
+                if(!cooling(source)&&m.getSourceManagers().stream().anyMatch(src->source.equals(src.getSourceName())))
+                    order.add(p);
+            }
+            paused=false;
         }
         if(paused)order.add(prefix);
         var item=fast.first(List.copyOf(order),350,p->lookup(m,p,query),t->1,1);
