@@ -19,6 +19,13 @@ final class CheckResume {
         if(!Backup.credited(want.title).equals("Akhil")||
             Backup.rank(Backup.title(want.title),want.author,want,match,false)<60||
             Backup.rank(Backup.title(want.title),want.author,want,wrong,false)>=60)throw new AssertionError("artist credits");
+        var wavy=new AudioTrackInfo("Wavy","Karan Aujla",180000,"sc",false,null);
+        var unrelated=new AudioTrackInfo("Wavy","Other Singer",180000,"sc2",false,null);
+        for(String label:java.util.List.of("WAVY (Official Video) | Karan Aujla","Karan Aujla - Wavy","Wavy - Karan Aujla")){
+            var video=new AudioTrackInfo(label,"Label",182000,"yt",false,null);
+            if(Backup.rank(Backup.title(label),video.author,video,wavy,false)<60||
+               Backup.rank(Backup.title(label),video.author,video,unrelated,false)>=60)throw new AssertionError(label);
+        }
         var m=new DefaultAudioPlayerManager();
         var core=new Sounds();
         try{

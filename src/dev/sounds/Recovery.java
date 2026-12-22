@@ -110,7 +110,7 @@ final class Recovery extends DelegatedAudioTrack {
                         var wanted=originalInfo==null?getInfo():originalInfo;
                         warm=core.fast.warm(()->!started()&&!stopping(),()->{
                             core.stability.warmed.increment();
-                            Backup.select(core,wanted,Set.of("youtube"),originalInfo!=null,false);
+                            Backup.select(core,wanted,Set.of("youtube"),originalInfo!=null,false,false);
                         });
                     }
                     try{processDelegate(core.engine.route(track),executor);}
