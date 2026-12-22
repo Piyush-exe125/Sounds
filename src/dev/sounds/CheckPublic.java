@@ -28,10 +28,16 @@ final class CheckPublic {
             """);
         if(!info.title.equals("Khat")||!info.author.equals("Singer"))throw new AssertionError("oEmbed");
         var core=new Sounds();
+        String ig=Instagram.page("https://instagram.com/reels/AB_CD1234/?igsh=share");
+        if(!"https://www.instagram.com/reel/AB_CD1234/".equals(ig)||Instagram.page("https://instagram.com.bad.test/reel/AB_CD1234/")!=null||
+            Instagram.video("<meta property=og:video content=https://x.cdninstagram.com/video.mp4>")==null||
+            Instagram.video("<meta property=og:video content=https://x.cdninstagram.com.bad.test/video.mp4>")!=null)throw new AssertionError("Instagram validation");
+        var reel=new Instagram(core,new com.sedmelluq.discord.lavaplayer.track.AudioTrackInfo("Reel","Instagram",0,"AB_CD1234",false,ig));
         var m=new DefaultAudioPlayerManager();
         try{
             new Bind(core).configure(m);
             m.registerSourceManager(core);
+            if(!(m.decodeTrackDetails(reel.getInfo(),m.encodeTrackDetails(reel)) instanceof Instagram))throw new AssertionError("reel codec");
             m.registerSourceManager(new CheckPlayback.Fake("gaana"));
             var hits=Sounds.tracks(core.loadItem(m,new com.sedmelluq.discord.lavaplayer.track.AudioReference("jssearch:Khat Singer",null)));
             if(hits.isEmpty()||!(hits.get(0) instanceof Recovery r)||!"gaana".equals(r.primary.getSourceManager().getSourceName()))

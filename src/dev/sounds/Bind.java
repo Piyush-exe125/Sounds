@@ -18,6 +18,7 @@ public final class Bind implements AudioPlayerManagerConfiguration {
         sounds.monitoring=env.getProperty(root+"monitoring.enabled",Boolean.class,true);
         sounds.meter.adaptive=env.getProperty(root+"playback.adaptiveBuffer",Boolean.class,true);
         sounds.publicMetadata=env.getProperty(root+"playback.publicMetadata",Boolean.class,true);
+        sounds.instagram=env.getProperty(root+"instagram.enabled",Boolean.class,true);
         sounds.autoRecovery=env.getProperty(root+"playback.autoRecovery",Boolean.class,true);
         sounds.midTrackRecovery=env.getProperty(root+"playback.midTrackRecovery",Boolean.class,true);
         sounds.healthCheck=env.getProperty(root+"playback.providerHealthCheck",Boolean.class,true);

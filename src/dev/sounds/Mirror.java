@@ -101,7 +101,7 @@ final class Mirror extends DelegatedAudioTrack {
             if(!query.equals(clean(info.title)))options.add("short");
             if(validIsrc(info.isrc))options.add(jio?options.size():0,"isrc");
         }
-        Pick p=core.fast.first(options,180,key->key.equals("isrc")?find("ytsearch",info.isrc):
+        Pick p=core.fast.first(options,100,key->key.equals("isrc")?find("ytsearch",info.isrc):
             key.equals("short")?find("ytmsearch",clean(info.title)):find(key,query),Pick::score,90,core.stability.budget);
         if(p!=null){
             if("youtube".equals(p.track().getSourceManager().getSourceName()))core.youtubeMatches.increment();

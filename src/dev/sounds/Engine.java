@@ -101,6 +101,7 @@ final class Engine {
                     f.isDrc()||f.getAudioChannels()!=2||f.getContentLength()<1||f.getBitrate()<=0)continue;
                 if(best==null||f.getBitrate()>best.getBitrate())best=f;
             }
+            if(best!=null&&valid(original)&&original.getAudioChannels()==2&&!original.isDrc()&&original.isDefaultAudioTrack()&&best.getBitrate()<96000&&original.getBitrate()>best.getBitrate()*2)return original;
             if(best!=null){opus.increment();return best;}
         }
         if(!validate||valid(original))return original;

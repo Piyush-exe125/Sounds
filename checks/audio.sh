@@ -17,4 +17,5 @@ fi
 ffmpeg -v error -f lavfi -i sine=frequency=440:duration=2:sample_rate=48000 -ac 2 tone.wav
 ffmpeg -v error -i tone.wav -c:a libopus tone.webm
 ffmpeg -v error -i tone.wav -c:a aac tone.m4a
-java -cp "out:$cp" dev.sounds.AudioProbe "$tmp"/tone.{wav,webm,m4a}
+ffmpeg -v error -f lavfi -i color=size=64x64:duration=2 -i tone.m4a -c:v mpeg4 -c:a copy reel.mp4
+java -cp "out:$cp" dev.sounds.AudioProbe "$tmp"/tone.{wav,webm,m4a} "$tmp"/reel.mp4

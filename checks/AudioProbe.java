@@ -16,7 +16,11 @@ public class AudioProbe {
                 var track=(InternalAudioTrack)manager.loadItemSync(file);
                 var player=manager.createPlayer();
                 try {
-                    player.playTrack(new Recovery(core,track));
+                    if(file.endsWith(".mp4"))player.playTrack(new Instagram(core,track.getInfo()){
+                        public void process(com.sedmelluq.discord.lavaplayer.track.playback.LocalAudioTrackExecutor e)throws Exception{
+                            playFile(java.nio.file.Path.of(file),e);
+                        }
+                    });else player.playTrack(new Recovery(core,track));
                     int frames=0,nonSilent=0;
                     long last=-1;
                     for(int i=0;i<180;i++){

@@ -13,7 +13,7 @@ public class Sounds implements AudioSourceManager {
     final Map<String,LongAdder> errors=new java.util.concurrent.ConcurrentHashMap<>();
     final Engine engine=new Engine();
     final Stability stability=new Stability();
-    boolean publicMetadata=true;
+    boolean publicMetadata=true,instagram=true;
     final LongAdder publicMatches=new LongAdder(),mixSeeds=new LongAdder();
     final LongAdder videoRetries=new LongAdder(),videoMatches=new LongAdder();
     final LongAdder started=new LongAdder();
@@ -218,7 +218,7 @@ public class Sounds implements AudioSourceManager {
             paused=false;
         }
         if(paused)order.add(prefix);
-        var item=fast.first(List.copyOf(order),350,p->lookup(m,p,query),t->1,1);
+        var item=fast.first(List.copyOf(order),180,p->lookup(m,p,query),t->1,1);
         if(item==null&&catalogs.containsKey(prefix)&&!query.contains("://")&&!Thread.currentThread().isInterrupted()){
             textFallbacks.increment();
             return routed(m,"ytsearch",query);
@@ -281,6 +281,8 @@ public class Sounds implements AudioSourceManager {
     }
     public AudioItem loadItem(AudioPlayerManager m, AudioReference ref){
         if(ref.identifier==null)return null;
+        String ig=instagram?Instagram.page(ref.identifier):null;
+        if(ig!=null){var item=Instagram.load(this,ig);return item==null?AudioReference.NO_TRACK:item;}
         if(ref.identifier.startsWith("https://")){
             var song=publicMetadata?PublicCatalog.key(ref.identifier):null;
             if(song!=null){
@@ -334,7 +336,7 @@ public class Sounds implements AudioSourceManager {
         var order=providers.stream().filter(p->!cooling(engines.getOrDefault(p,p))).toList();
         // A cooldown should reorder providers, never turn every search into "no results".
         if(order.isEmpty())order=providers;
-        Match match=fast.first(order,300,p->{
+        Match match=fast.first(order,150,p->{
             Match top=null;
             for(var tr:tracks(lookup(m,p,q)).stream().limit(15).toList()){
                 var info=tr.getInfo();
@@ -349,8 +351,9 @@ public class Sounds implements AudioSourceManager {
         if(fast.enabled)cache.put(raw,new Entry(System.nanoTime()+fast.trackTTL*1_000_000_000L,best.makeClone()));
         return best;
     }
-    public boolean isTrackEncodable(AudioTrack t){return t instanceof Recovery||t instanceof Mirror;}
+    public boolean isTrackEncodable(AudioTrack t){return t instanceof Instagram||t instanceof Recovery||t instanceof Mirror;}
     public void encodeTrack(AudioTrack t,DataOutput out)throws IOException{
+        if(t instanceof Instagram){out.writeUTF(Instagram.CODEC);return;}
         if(t instanceof Mirror mirror){
             out.writeUTF(Mirror.CODEC);
             out.writeUTF(mirror.catalog);
@@ -363,6 +366,7 @@ public class Sounds implements AudioSourceManager {
     }
     public AudioTrack decodeTrack(AudioTrackInfo info,DataInput in)throws IOException{
         String name=in.readUTF();
+        if(name.equals(Instagram.CODEC))return instagram&&Instagram.page(info.uri)!=null?new Instagram(this,info):null;
         if(name.equals(Mirror.CODEC)){
             String catalog=in.readUTF();
             return (Mirror.CATALOGS.contains(catalog)||PublicCatalog.NAMES.contains(catalog))?new Mirror(this,catalog,info):null;

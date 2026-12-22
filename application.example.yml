@@ -5,6 +5,8 @@ server:
 lavalink:
   server:
     password: "${LAVALINK_SERVER_PASSWORD}"
+    bufferDurationMs: 600
+    frameBufferDurationMs: 10000
     opusEncodingQuality: 10
     resamplingQuality: HIGH
     sources:
@@ -16,6 +18,13 @@ lavalink:
 plugins:
   sounds:
     managedSoundcloud: true
+    instagram:
+      enabled: true
+    playback:
+      adaptiveBuffer: true
+    audio:
+      preferOpus: true
+      mode: ULTRAPRO
   youtube:
     enabled: true
     allowSearch: true

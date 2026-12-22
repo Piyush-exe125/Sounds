@@ -1,4 +1,4 @@
-# Sounds 5.1.5
+# Sounds 5.2.0
 
 A single music plugin for Lavalink 4. Tested locally with Lavalink 4.2.2 and Java 21.
 
@@ -7,7 +7,7 @@ A single music plugin for Lavalink 4. Tested locally with Lavalink 4.2.2 and Jav
 Choose one method.
 
 - Maven — copy [application.auto.yml](application.auto.yml) to application.yml. Lavalink downloads the pinned version on startup. Change the version to upgrade.
-- Manual — put [Sounds-5.1.5.jar](Sounds-5.1.5.jar) in plugins and copy [application.example.yml](application.example.yml) to application.yml.
+- Manual — put [Sounds-5.2.0.jar](Sounds-5.2.0.jar) in plugins and copy [application.example.yml](application.example.yml) to application.yml.
 
 Set LAVALINK_SERVER_PASSWORD in the hosting panel and use the same password in your bot. The default address is 127.0.0.1 and the default port is 25518. On container hosts set SERVER_ADDRESS to 0.0.0.0, use the allocated SERVER_PORT and restrict access to the bot. Keep a single Sounds version installed. The JAR includes youtube-source snapshot f45bbb7aebfcbc1c553769e04af6cd43afa8b7c3, LavaSrc and SlugYZeon. Avoid duplicate plugin installations.
 
@@ -41,3 +41,9 @@ Version 5 removes the lyrics, radio, stations and podcasts endpoints, related bo
 Run bash checks/run.sh for regression tests and bash checks/youtube.sh for live original-stream probes. Neither validates a Discord voice session. Use bash build.sh Lavalink.jar to rebuild.
 
 For keyless search, leave plugins.lavasrc.sources.jiosaavn disabled. Public JioSaavn song links require accessible title and artist metadata. If a page is blocked, try jssearch:Artist Song. This mode uses other providers for audio and does not supply native JioSaavn streams as YouTube backups.
+
+## Instagram and audio settings in 5.2.0
+
+Pass a public https://www.instagram.com/reel/SHORTCODE/ or /p/ video URL directly to Lavalink. Set plugins.sounds.instagram.enabled to false to disable. Only public pages exposing an Instagram or Facebook CDN MP4 in Open Graph metadata work. Private content, login pages, redirects, image posts and adaptive-only media are unsupported. No account cookies are required. The MP4 downloads to a temporary file before decoding, up to 48 MiB with four concurrent requests. Duration is unknown at load time. Allow temporary disk space and outbound HTTPS. Local and HTTP sources can stay disabled.
+
+Search starts the next provider after 150 ms for sounds: or 180 ms for routed searches when parallel search is enabled. Catalog matching uses 100 ms. Explicit YouTube requests stay YouTube-only. When Opus is below 96 kbps and a valid default stereo alternative has more than twice its bitrate, the engine keeps the higher-rate alternative. Audio probes use generated test tones, not live Instagram or Discord.
