@@ -91,6 +91,14 @@ public final class YouTubeProbe {
                     result(entry.getKey(),valid,"count="+hits.size());
                 }catch(Exception e){result(entry.getKey(),false,reason(e));}
             }
+            core.autoRecovery=true;
+            try{
+                var resolved=core.loadItem(m,new AudioReference(queries.get("direct"),null));
+                var raw=resolved instanceof Recovery r?r.primary:resolved;
+                boolean exact=raw instanceof AudioTrack t&&t.getSourceManager()==yt&&"sqfHiNiRmug".equals(t.getIdentifier());
+                result("direct-sounds",exact,"metadataOnly=true mirror="+(resolved instanceof Mirror));
+            }catch(Exception e){result("direct-sounds",false,reason(e));}
+            finally{core.autoRecovery=false;}
             for(String id:List.of("sqfHiNiRmug","C3EpiN1GpCc","YALvuUpY_b0")){
                 try{play(m,core,yt,id);}catch(Exception e){result("stream-"+id,false,reason(e));}
             }

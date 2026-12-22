@@ -40,10 +40,13 @@ final class VideoLookup {
     static AudioItem load(Sounds core,AudioPlayerManager m,AudioReference ref,
             com.sedmelluq.discord.lavaplayer.source.AudioSourceManager src){
         String link=ref.identifier;
+        String video=id(link);
+        var request=video==null?ref:new AudioReference("https://www.youtube.com/watch?v="+video,null);
         RuntimeException failure=null;
         try{
             var item=link.contains("list=")&&link.length()<512
-                ?core.fast.cached(link,()->src.loadItem(m,ref)):src.loadItem(m,ref);
+                ?core.fast.cached(link,()->src.loadItem(m,ref)):src.loadItem(m,request);
+            if(video!=null&&(!(item instanceof AudioTrack t)||!video.equals(t.getIdentifier())))item=null;
             if(item!=null&&item!=AudioReference.NO_TRACK&&
                (!(item instanceof AudioPlaylist p)||!p.getTracks().isEmpty()||mixSeed(link)==null||!core.autoRecovery))
                 return core.wrapResult(item);
@@ -61,7 +64,6 @@ final class VideoLookup {
                 return t;
             }
         }
-        String video=id(link);
         if(video!=null&&core.autoRecovery&&!Thread.currentThread().isInterrupted()){
             core.videoRetries.increment();
             for(String prefix:new String[]{"ytsearch","ytmsearch"}){
@@ -76,7 +78,16 @@ final class VideoLookup {
             }
             if(core.publicMetadata&&!Thread.currentThread().isInterrupted()){
                 var item=PublicCatalog.load(core,PublicCatalog.video(video));
-                if(item!=null){
+                if(item instanceof AudioTrack metadata){
+                    String query=Mirror.query(metadata.getInfo());
+                    if(!query.isBlank()&&!Thread.currentThread().isInterrupted()){
+                        for(var hit:Sounds.tracks(core.lookup(m,"ytsearch",query))){
+                            if(hit.getSourceManager()==src&&video.equals(hit.getIdentifier())){
+                                core.videoMatches.increment();
+                                return core.protect(hit);
+                            }
+                        }
+                    }
                     Mirror.log.info("Sounds recovered public video metadata via oEmbed, looking for alternate audio");
                     return item;
                 }

@@ -16,7 +16,7 @@ final class CheckPlayback {
                 throw new RuntimeException("Did not detect any supported formats");
             if(name.equals("youtube")&&ref.identifier.startsWith("https://")){
                 var selected=new Song(this);
-                if(!ref.identifier.contains("list="))return selected;
+                if(!ref.identifier.contains("list="))return new Song(this,"Wqu4MRQOgyo");
                 return new BasicAudioPlaylist("Mix",List.of(new Song(this),selected),selected,false);
             }
             return new BasicAudioPlaylist("Search",List.of(new Song(this)),null,true);
@@ -71,6 +71,16 @@ final class CheckPlayback {
                 catch(IllegalStateException expected){}
             }
             if(core.videoRetries.sum()!=3||core.videoMatches.sum()!=2)throw new AssertionError();
+            var canonical=new Fake("youtube"){
+                public AudioItem loadItem(AudioPlayerManager m,AudioReference ref){
+                    if(!link.equals(ref.identifier))throw new AssertionError(ref.identifier);
+                    return new Song(this,"abcdefghijk");
+                }
+            };
+            for(String url:List.of("https://youtu.be/abcdefghijk?si=123","https://music.youtube.com/watch?feature=share&v=abcdefghijk","https://youtube.com/shorts/abcdefghijk","https://www.youtube.com/embed/abcdefghijk")){
+                var item=VideoLookup.load(core,manager,new AudioReference(url,null),canonical);
+                if(!(item instanceof AudioTrack t)||!"abcdefghijk".equals(t.getIdentifier()))throw new AssertionError(url);
+            }
             System.out.println("Video lookup failure -> exact second match -> backup audio passed, rejected wrong ID and preserved playlist failure");
         }finally{manager.shutdown();}
     }
