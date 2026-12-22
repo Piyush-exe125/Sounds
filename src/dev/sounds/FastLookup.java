@@ -98,7 +98,11 @@ final class FastLookup {
         return first(order,grace,task,score,target,4500);
     }
     <T> T first(List<String> order,int grace,Function<String,T> task,ToIntFunction<T> score,int target,int budgetMs){
+        return first(order,grace,task,score,target,budgetMs,0);
+    }
+    <T> T first(List<String> order,int grace,Function<String,T> task,ToIntFunction<T> score,int target,int budgetMs,int settleMs){
         if(order.isEmpty()||Thread.currentThread().isInterrupted())return null;
+        long settle=Long.MAX_VALUE;
         if(Boolean.TRUE.equals(inside.get()))return null;
         var queue=new ExecutorCompletionService<T>(workers);
         var pending=new ArrayList<Future<T>>();
@@ -108,6 +112,7 @@ final class FastLookup {
         try{
             while(index<order.size()||active>0){
                 long now=System.nanoTime();
+                if(now>=settle)break;
                 if(now>=end){timeouts.increment();break;}
                 if(index<order.size()&&(active==0||(parallel&&now>=next))){
                     String provider=order.get(index++);
@@ -122,7 +127,7 @@ final class FastLookup {
                     }catch(RejectedExecutionException e){busy.increment();}
                     continue;
                 }
-                long until=parallel&&index<order.size()?Math.min(end,next):end;
+                long until=Math.min(settle,parallel&&index<order.size()?Math.min(end,next):end);
                 var done=queue.poll(until-now,NANOSECONDS);
                 if(done==null)continue;
                 active--;
@@ -131,6 +136,7 @@ final class FastLookup {
                     if(value!=null){
                         int rank=score.applyAsInt(value);
                         if(rank>=target)return value;
+                        if(best==null&&settleMs>0)settle=System.nanoTime()+MILLISECONDS.toNanos(settleMs);
                         if(rank>high){best=value;high=rank;}
                     }
                 }catch(ExecutionException e){

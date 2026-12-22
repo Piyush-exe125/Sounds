@@ -18,6 +18,7 @@ final class Backup {
         if(names.length<2||names[0].isBlank()||names[0].length()>55)return "";
         return names[0].strip();
     }
+    record Match(InternalAudioTrack track,int points){}
     static InternalAudioTrack select(Sounds core,AudioTrackInfo wanted,Set<String> tried,boolean mirror,boolean resume){
         String full=mirror?Mirror.clean(wanted.title):title(wanted.title);
         if(Sounds.words(full).isEmpty())return null;
@@ -33,7 +34,7 @@ final class Backup {
             .sorted(Comparator.comparingInt(p->core.stability.penalty(Sounds.engines.get(p))+core.meter.penalty(Sounds.engines.get(p)))).toList();
         var jobs=new ArrayList<String>();
         for(String q:queries)for(String engine:order)jobs.add(engine+":"+q);
-        return core.fast.first(jobs,core.mode.equals("ultrapro")?100:180,job->{
+        Match match=core.fast.first(jobs,70,job->{
             int split=job.indexOf(':');
             String prefix=job.substring(0,split);
             String query=job.substring(split+1);
@@ -54,10 +55,13 @@ final class Backup {
                 if(wanted.length>0&&i.length>0&&delta>15000)continue;
                 int points=mirror?Mirror.rank(wanted,i):rank(full,artist,wanted,i,resume);
                 if(Mirror.log.isDebugEnabled())Mirror.log.debug("Backup candidate engine={} points={} lengthDeltaMs={} title='{}'",engine,points,delta,i.title);
+                if(points>=60&&points<200&&wanted.length>0&&i.length>0)
+                    points+=delta<=2000?12:delta<=4000?6:0;
                 if(points>high){high=points;best=t;}
             }
-            return best;
-        },t->1,1,core.stability.budget);
+            return best==null?null:new Match(best,high);
+        },Match::points,200,core.stability.budget,160);
+        return match==null?null:match.track();
     }
     static int rank(String title,String artist,AudioTrackInfo want,AudioTrackInfo got,boolean resume){
         if(Mirror.validIsrc(want.isrc)&&Mirror.validIsrc(got.isrc))return want.isrc.equalsIgnoreCase(got.isrc)?200:-1;

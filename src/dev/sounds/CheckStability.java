@@ -68,6 +68,12 @@ final class CheckStability {
             var mixed=new Stability();mixed.note(new IOException("This video requires login. EOFException. Must find sig function. No supported audio streams available. Video unavailable"));
             for(String key:List.of("stream","login","cipher","format","unavailable"))
                 require(mixed.report().get("youtubeFailureTypes").toString().contains(key+"=1"));
+            mixed.note(new IOException("Network is unreachable. UnknownHostException. Read timed out"));
+            for(String key:List.of("network","timeout","dns"))
+                require(mixed.report().get("youtubeFailureTypes").toString().contains(key+"=1"));
+            require(core.fast.first(List.of("weak","strong"),5,
+                key->key.equals("weak")?80:120,x->x,200,1000,160)==120);
+            require(core.fast.first(List.of("only"),5,key->90,x->x,200,1000,160)==90);
             st.refresh=false;
             try{
                 retry.run(new Recovery.Attempt(){

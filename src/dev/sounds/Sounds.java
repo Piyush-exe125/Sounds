@@ -29,7 +29,7 @@ public class Sounds implements AudioSourceManager {
     final LongAdder retries=new LongAdder(), loginFailures=new LongAdder(), playbackErrors=new LongAdder();
     final java.util.concurrent.ConcurrentHashMap<String,Long> until=new java.util.concurrent.ConcurrentHashMap<>();
     final java.util.concurrent.ConcurrentHashMap<String,Integer> consecutive=new java.util.concurrent.ConcurrentHashMap<>();
-    final List<String> recovery=Arrays.stream(System.getenv().getOrDefault("SOUNDS_RECOVERY","gnsearch,scsearch,ytmsearch")
+    final List<String> recovery=Arrays.stream(System.getenv().getOrDefault("SOUNDS_RECOVERY","gnsearch,scsearch,jssearch,ytmsearch")
         .split(",")).map(String::trim).filter(engines::containsKey).distinct().limit(4).toList();
     static final Map<String,String> engines=Map.of("ytsearch","youtube","ytmsearch","youtube",
         "gnsearch","gaana","scsearch","soundcloud","jssearch","jiosaavn","dzsearch","deezer");
@@ -225,7 +225,7 @@ public class Sounds implements AudioSourceManager {
     final LongAdder redirects=new LongAdder();
     final LongAdder searches=new LongAdder(), misses=new LongAdder(), failures=new LongAdder(), hits=new LongAdder();
     final List<String> providers=Arrays.stream(System.getenv().getOrDefault("SOUNDS_PROVIDERS",
-        "ytmsearch,gnsearch,scsearch").split(",")).map(String::trim)
+        "ytmsearch,ytsearch,gnsearch,scsearch,jssearch").split(",")).map(String::trim)
         .filter(p->p.matches("[a-z0-9]{1,12}search")).distinct().limit(6).toList();
     record Entry(long expires, AudioTrack track){}
     private final Map<String,Entry> cache=Collections.synchronizedMap(new LinkedHashMap<>(){

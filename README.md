@@ -1,8 +1,12 @@
-# Sounds 3.1.4 · Lavalink AIO
+# Sounds 4.0.0 · Lavalink AIO
 
 One plugin JAR for Lavalink 4. Tested with Java 21. Keep just one Sounds JAR in the plugins directory. For Maven installation use [application.auto.yml](application.auto.yml).
 
-[Download Sounds-3.1.4.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-3.1.4.jar) · [Configuration](application.example.yml)
+[Download Sounds-4.0.0.jar](https://github.com/Piyush-exe125/Sounds/raw/refs/heads/main/Sounds-4.0.0.jar) · [Configuration](application.example.yml)
+
+## 4.0.0 Playback recovery
+
+Backup selection compares recording scores across providers for up to 160 ms after the first eligible match, within the existing search deadline. Exact ISRC matches can return immediately. Close durations earn a bonus after validation. Network, DNS and timeout failures are counted independently. Default recovery order is gnsearch,scsearch,jssearch,ytmsearch. Only registered audio sources can deliver backup audio. Environment overrides take precedence. YouTube extraction remains on youtube-source 1.18.2. A mirror is an alternate recording source, not proof of original playback.
 
 ## 3.1.4 YouTube playback
 

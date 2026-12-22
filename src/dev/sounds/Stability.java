@@ -59,6 +59,9 @@ final class Stability {
             String lower=error.toString().toLowerCase(Locale.ROOT);
             if(lower.contains("cipher")||lower.contains("sig function")||lower.contains("action functions"))seen.add("cipher");
             if(lower.contains("format")||lower.contains("no supported audio"))seen.add("format");
+            if(lower.contains("network is unreachable")||lower.contains("no route to host"))seen.add("network");
+            if(lower.contains("timed out")||lower.contains("timeoutexception"))seen.add("timeout");
+            if(lower.contains("unknownhostexception"))seen.add("dns");
             if(lower.contains("unavailable"))seen.add("unavailable");
             if(Recovery.TEMPORARY.matcher(lower).find())seen.add("upstream5xx");
         }
