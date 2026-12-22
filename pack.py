@@ -6,7 +6,7 @@ cache.mkdir(exist_ok=True)
 maven='https://maven.lavalink.dev/releases/'
 jit='https://jitpack.io/com/github/'
 assets={
-'youtube-plugin-1.18.2.jar':(maven+'dev/lavalink/youtube/youtube-plugin/1.18.2/youtube-plugin-1.18.2.jar','fc1128b606b54fda124b78d261c3878198116028baf00f7bd014f44bab95d77d'),
+'youtube-plugin-aec0f81f607d3a1a74065255d8b2e5557854cbe0.jar':('https://maven.lavalink.dev/snapshots/dev/lavalink/youtube/youtube-plugin/aec0f81f607d3a1a74065255d8b2e5557854cbe0/youtube-plugin-aec0f81f607d3a1a74065255d8b2e5557854cbe0.jar','a2c1f0b9f56046e976f9b5065032be50e7aff43a12fba4c9a24f78782a9218a4'),
 'lavasrc-plugin-4.8.3.jar':(maven+'com/github/topi314/lavasrc/lavasrc-plugin/4.8.3/lavasrc-plugin-4.8.3.jar','4ec389bdae64fd381ee62fcdb902e15d9402823b1ad0b982bd5633619a07c1b3'),
 'slugyzeon-plugin-4.4.7.jar':(jit+'xylen-py/SlugYZeon/slugyzeon-plugin/4.4.7/slugyzeon-plugin-4.4.7.jar','85bef94303f136178238bc0424b9668d6fba1a781f2cfdec4a5ec925bbcb4093'),
 }
@@ -18,7 +18,7 @@ for name,(url,sha) in assets.items():
     if hashlib.sha256(target.read_bytes()).hexdigest()!=sha:
         sys.exit("Invalid provider hash: "+name)
 if "--fetch-only" in sys.argv: sys.exit(0)
-with z.ZipFile('Sounds-5.0.0.jar','w',8) as f:
+with z.ZipFile('Sounds-5.1.0.jar','w',8) as f:
  for path in [cache/n for n in assets]:
   with z.ZipFile(path) as src:
    for name in src.namelist():
@@ -30,4 +30,4 @@ with z.ZipFile('Sounds-5.0.0.jar','w',8) as f:
  f.write('sounds-defaults.properties')
  for name in ['SlugYZeon','LavaSrc','youtube-source']:
   f.write('notices/'+name+'.txt','META-INF/licenses/'+name+'.txt')
- f.writestr('META-INF/NOTICE','Sounds AIO bundle. Contains unmodified provider classes from xylen-py/SlugYZeon 4.4.7, topi314/LavaSrc 4.8.3, lavalink-devs/youtube-source 1.18.2. Original plugin descriptors replaced with a single Sounds Spring configuration.')
+ f.writestr('META-INF/NOTICE','Sounds AIO bundle. Contains unmodified provider classes from xylen-py/SlugYZeon 4.4.7, topi314/LavaSrc 4.8.3, lavalink-devs/youtube-source aec0f81f607d3a1a74065255d8b2e5557854cbe0. Original plugin descriptors replaced with a single Sounds Spring configuration.')

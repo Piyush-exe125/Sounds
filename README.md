@@ -1,4 +1,4 @@
-# Sounds 5.0.0
+# Sounds 5.1.0
 
 A single music plugin for Lavalink 4. Tested locally with Lavalink 4.2.2 and Java 21.
 
@@ -7,9 +7,9 @@ A single music plugin for Lavalink 4. Tested locally with Lavalink 4.2.2 and Jav
 Choose one method.
 
 - Maven — copy [application.auto.yml](application.auto.yml) to application.yml. Lavalink downloads the pinned version on startup. Change the version to upgrade.
-- Manual — put [Sounds-5.0.0.jar](Sounds-5.0.0.jar) in plugins and copy [application.example.yml](application.example.yml) to application.yml.
+- Manual — put [Sounds-5.1.0.jar](Sounds-5.1.0.jar) in plugins and copy [application.example.yml](application.example.yml) to application.yml.
 
-Set LAVALINK_SERVER_PASSWORD in the hosting panel and use the same password in your bot. The default address is 127.0.0.1 and the default port is 25518. On container hosts set SERVER_ADDRESS to 0.0.0.0, use the allocated SERVER_PORT and restrict access to the bot. Keep a single Sounds version installed. The JAR includes youtube-source 1.18.2, LavaSrc and SlugYZeon. Avoid duplicate plugin installations.
+Set LAVALINK_SERVER_PASSWORD in the hosting panel and use the same password in your bot. The default address is 127.0.0.1 and the default port is 25518. On container hosts set SERVER_ADDRESS to 0.0.0.0, use the allocated SERVER_PORT and restrict access to the bot. Keep a single Sounds version installed. The JAR includes youtube-source snapshot aec0f81f607d3a1a74065255d8b2e5557854cbe0, LavaSrc and SlugYZeon. Avoid duplicate plugin installations.
 
 ## Playback
 
