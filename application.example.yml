@@ -1,150 +1,21 @@
-# Sounds 4.0.0 AIO | Lavalink 4.1.1 | Java 21
-# Install only plugins/Sounds-4.0.0.jar (AIO build).
-# Pterodactyl: SERVER_PORT uses your allocation. Restrict access to your bot.
-# For Pterodactyl set SERVER_ADDRESS to 0.0.0.0 and restrict network access.
 server:
   address: "${SERVER_ADDRESS:127.0.0.1}"
   port: ${SERVER_PORT:25518}
 
 lavalink:
   server:
+    password: "${LAVALINK_SERVER_PASSWORD}"
     opusEncodingQuality: 10
     resamplingQuality: HIGH
-    # Keep private. Use this same password in your bot.
-    password: "${LAVALINK_SERVER_PASSWORD}"
     sources:
-      youtube: false  # Disable legacy source. The bundled plugin handles YT and YTM.
-      soundcloud: false  # Sounds registers SoundCloud after its recovery handler.
-      bandcamp: true
-      vimeo: true
-      twitch: false
+      youtube: false
+      soundcloud: false
       http: false
       local: false
-    filters:
-      volume: true
-      equalizer: true
-      karaoke: true
-      timescale: true
-      tremolo: true
-      vibrato: true
-      distortion: true
-      rotation: true
-      channelMix: true
-      lowPass: true
 
 plugins:
   sounds:
     managedSoundcloud: true
-    engine:
-      enabled: true
-      adaptivePriority: true
-      clientCooldownSeconds: 45
-      formatValidation: true
-    audio:
-      mode: ULTRAPRO
-      preferOpus: true
-      masterHeadroomDb: 0
-    playback:
-      autoRecovery: true
-      publicMetadata: true
-      adaptiveBuffer: true
-      midTrackRecovery: true
-      parallelSearch: true
-      providerHealthCheck: true
-      streamRefresh: true
-      warmFallback: true
-      fallbackDelayMs: 500
-      maxRetries: 2
-      mirrorTimeoutMs: 4000
-    mirror:
-      strictVersions: true
-    protection:
-      overloadProtection: true
-      cooldownSeconds: 90
-      maxConcurrentPerProvider: 4
-    cache:
-      enabled: true
-      maxEntries: 512
-      trackTTL: 600
-      playlistTTL: 300
-    monitoring:
-      enabled: true
   youtube:
     enabled: true
     allowSearch: true
-  slugyzeon:
-    sources:
-      spotify: true
-      gaana: true
-      amazonmusic: true
-      pandora: true
-      youtube: false
-    providers:
-      - "ytsearch:%QUERY%"
-      - "ytmsearch:%QUERY%"
-      - "gnsearch:%QUERY%"
-      - "scsearch:%QUERY%"
-  lavasrc:
-    sources:
-      spotify: false  # Already handled by SlugYZeon.
-      youtube: false
-      applemusic: false
-      jiosaavn: false
-      deezer: false
-      tidal: false
-      qobuz: false
-      vkmusic: false
-      yandexmusic: false
-    providers:
-      - "ytsearch:%QUERY%"
-      - "ytmsearch:%QUERY%"
-      - "gnsearch:%QUERY%"
-      - "scsearch:%QUERY%"
-
-logging:
-  level:
-    root: INFO
-    lavalink: INFO
-  request:
-    enabled: false
-
----
-spring:
-  config:
-    activate:
-      on-profile: apple-api
-plugins:
-  lavasrc:
-    sources:
-      applemusic: true
-    applemusic:
-      countryCode: IN
-      mediaAPIToken: "${APPLE_MUSIC_TOKEN}"
----
-spring:
-  config:
-    activate:
-      on-profile: spotify-api
-plugins:
-  slugyzeon:
-    sources:
-      spotify: false
-  lavasrc:
-    sources:
-      spotify: true
-    spotify:
-      countryCode: IN
-      clientId: "${SPOTIFY_CLIENT_ID}"
-      clientSecret: "${SPOTIFY_CLIENT_SECRET}"
----
-spring:
-  config:
-    activate:
-      on-profile: jio
-plugins:
-  lavasrc:
-    sources:
-      jiosaavn: true
-    jiosaavn:
-      decryption:
-        secretKey: "${JIOSAAVN_SECRET_KEY}"

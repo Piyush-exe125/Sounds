@@ -89,7 +89,6 @@ public class Sounds implements AudioSourceManager {
                 cache.clear();fast.invalidate("youtube");
                 Mirror.log.warn("Sounds YouTube rejected {} different videos with login errors in {}s. Treating it as an IP or session block for {}s; "+
                     "recovery providers go first. Check youtube oauth, poToken/visitorData or proxy settings.",IP_FLAG_VIDEOS,IP_FLAG_WINDOW_MS/1000,seconds);
-                Alerts.notifyCooldown("youtube",true,seconds);
             }
             return;
         }
@@ -97,7 +96,6 @@ public class Sounds implements AudioSourceManager {
             until.put(name,System.currentTimeMillis()+stability.cooldown*1000L);
             consecutive.remove(name);
             cache.clear();fast.invalidate(name);
-            Alerts.notifyCooldown(name,login,stability.cooldown);
         }
     }
     void success(String name,String id){
@@ -162,7 +160,7 @@ public class Sounds implements AudioSourceManager {
             }
         }
         if("amsearch".equals(prefix))
-            return AppleCatalog.load(this,"search?country=IN&entity=song&limit=12&term="+Api.enc(q));
+            return AppleCatalog.load(this,"search?country=IN&entity=song&limit=12&term="+java.net.URLEncoder.encode(q,java.nio.charset.StandardCharsets.UTF_8));
         return null;
     }
     AudioItem catalogUrl(AudioPlayerManager m,String catalog,AudioReference ref){

@@ -1,213 +1,25 @@
 server:
-  address: "0.0.0.0"
-  port: 25518
-  undertow:
-    buffer-size: 16384
-    direct-buffers: true
-    threads:
-      io: 4
-      worker: 32
-    no-request-timeout: 60000
-
-spring:
-  main:
-    banner-mode: log
-
-sentry:
-  dsn: ""
-  environment: ""
+  address: "${SERVER_ADDRESS:127.0.0.1}"
+  port: ${SERVER_PORT:25518}
 
 lavalink:
-  pluginsDir: "./plugins"
-  defaultPluginSnapshotRepository: "https://maven.lavalink.dev/snapshots"
   plugins:
-    - dependency: "com.github.Piyush-exe125:sounds:${SOUNDS_VERSION:4.0.0}"
+    - dependency: "com.github.Piyush-exe125:sounds:5.0.0"
       repository: "https://raw.githubusercontent.com/Piyush-exe125/Sounds/main/maven"
       snapshot: false
   server:
-    bufferDurationMs: 600
-    frameBufferDurationMs: 10000
-    gc-warnings: true
-    opusEncodingQuality: 10
-    playerUpdateInterval: 5
-    resamplingQuality: HIGH
-    soundcloudSearchEnabled: true
-    trackStuckThresholdMs: 15000
-    useSeekGhosting: true
-    youtubePlaylistLoadLimit: 6
-    youtubeSearchEnabled: true
     password: "${LAVALINK_SERVER_PASSWORD}"
+    opusEncodingQuality: 10
+    resamplingQuality: HIGH
     sources:
       youtube: false
-      soundcloud: false  # Registered by Sounds for playback recovery.
-      bandcamp: true
-      vimeo: true
-      twitch: true
-      http: true
-      local: true
-    filters:
-      volume: true
-      equalizer: true
-      karaoke: true
-      timescale: true
-      tremolo: true
-      vibrato: true
-      distortion: true
-      rotation: true
-      channelMix: true
-      lowPass: true
+      soundcloud: false
+      http: false
+      local: false
 
 plugins:
   sounds:
     managedSoundcloud: true
-    engine:
-      enabled: true
-      adaptivePriority: true
-      clientCooldownSeconds: 45
-      formatValidation: true
-    audio:
-      mode: ULTRAPRO
-      preferOpus: true
-      masterHeadroomDb: 0
-    playback:
-      autoRecovery: true
-      publicMetadata: true
-      adaptiveBuffer: true
-      midTrackRecovery: true
-      parallelSearch: true
-      providerHealthCheck: true
-      streamRefresh: true
-      warmFallback: true
-      fallbackDelayMs: 500
-      maxRetries: 2
-      mirrorTimeoutMs: 4000
-    mirror:
-      strictVersions: true
-    protection:
-      overloadProtection: true
-      cooldownSeconds: 90
-      maxConcurrentPerProvider: 4
-    cache:
-      enabled: true
-      maxEntries: 512
-      trackTTL: 600
-      playlistTTL: 300
-    monitoring:
-      enabled: true
   youtube:
     enabled: true
     allowSearch: true
-    allowDirectPlaylistIds: true
-    allowDirectVideoIds: true
-    oauth:
-      enabled: ${YT_OAUTH_ENABLED:false}
-      refreshToken: "${YT_REFRESH_TOKEN:}"
-      skipInitialization: true
-    remoteCipher:
-      url: "https://cipher.kikkia.dev/"
-      userAgent: "Sounds/4.0.0"
-  slugyzeon:
-    sources:
-      spotify: true
-      gaana: true
-      amazonmusic: true
-      pandora: true
-      youtube: false
-    providers:
-      - "ytsearch:%QUERY%"
-      - "ytmsearch:%QUERY%"
-      - "gnsearch:%QUERY%"
-      - "scsearch:%QUERY%"
-  lavasrc:
-    sources:
-      spotify: false
-      youtube: false
-      applemusic: false
-      jiosaavn: false
-      deezer: false
-      tidal: false
-      qobuz: false
-      vkmusic: false
-      yandexmusic: false
-    providers:
-      - "ytsearch:%QUERY%"
-      - "ytmsearch:%QUERY%"
-      - "gnsearch:%QUERY%"
-      - "scsearch:%QUERY%"
-
-metrics:
-  prometheus:
-    enabled: ${PROMETHEUS_ENABLED:false}
-    endpoint: /metrics
-
-logging:
-  file:
-    path: ./logs/
-  level:
-    root: INFO
-    dev.lavalink.youtube: WARN
-    lavalink: INFO
-  logback:
-    rollingpolicy:
-      max-file-size: 1GB
-      max-history: 30
-  request:
-    enabled: true
-    includeClientInfo: true
-    includeHeaders: false
-    includePayload: false
-    includeQueryString: false
-    maxPayloadLength: 10000
-
----
-# Optional. Activate only with a fresh matching pair of values.
-spring:
-  config:
-    activate:
-      on-profile: yt-pot
-plugins:
-  youtube:
-    pot:
-      token: "${YT_PO_TOKEN}"
-      visitorData: "${YT_VISITOR_DATA}"
-
----
-spring:
-  config:
-    activate:
-      on-profile: apple-api
-plugins:
-  lavasrc:
-    sources:
-      applemusic: true
-    applemusic:
-      countryCode: IN
-      mediaAPIToken: "${APPLE_MUSIC_TOKEN}"
----
-spring:
-  config:
-    activate:
-      on-profile: spotify-api
-plugins:
-  slugyzeon:
-    sources:
-      spotify: false
-  lavasrc:
-    sources:
-      spotify: true
-    spotify:
-      countryCode: IN
-      clientId: "${SPOTIFY_CLIENT_ID}"
-      clientSecret: "${SPOTIFY_CLIENT_SECRET}"
----
-spring:
-  config:
-    activate:
-      on-profile: jio
-plugins:
-  lavasrc:
-    sources:
-      jiosaavn: true
-    jiosaavn:
-      decryption:
-        secretKey: "${JIOSAAVN_SECRET_KEY}"

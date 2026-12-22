@@ -8,7 +8,7 @@ export function identifier(input) {
   return 'sounds:'+q.replaceAll('|',' ');
 }
 export async function load(input){
-  const base=new URL(process.env.LL_URL||'http://127.0.0.1:2333');
+  const base=new URL(process.env.LL_URL||'http://127.0.0.1:25518');
   if(!process.env.LL_PASSWORD)throw Error('LL_PASSWORD missing');
   if(base.protocol!=='https:'&&base.hostname!=='127.0.0.1')throw Error('Use HTTPS for remote nodes');
   const url=new URL('/v4/loadtracks',base);
@@ -40,7 +40,7 @@ export function nextTrack() {
 }
 
 async function sounds(endpoint,params={}) {
-  const base = new URL(process.env.LL_URL||'http://127.0.0.1:2333')
+  const base = new URL(process.env.LL_URL||'http://127.0.0.1:25518')
   if (!process.env.LL_PASSWORD || (base.protocol!=='https:' && base.hostname!=='127.0.0.1')) throw Error('Check private node settings')
   const url = new URL('/v4/sounds/'+endpoint,base)
   url.search = new URLSearchParams(params)
@@ -56,19 +56,6 @@ export async function preset(name,current={}) {
     return {...current,pluginFilters:{...current.pluginFilters,...list[name].pluginFilters}}
   return list[name]
 }
-export async function autoplay(artist,title,recent=[]) {
-  const {queries=[]}=await sounds('radio',{artist,exclude:title})
-  const used=new Set([title,...recent].filter(Boolean).map(t=>t.toLowerCase()))
-  for(const query of queries.slice(0,4)){
-    const [track]=await load(query)
-    if(track && !used.has(track.info.title.toLowerCase()))return track
-  }
-  return null
-}
-export const lyrics=(artist,title)=>sounds('lyrics',{artist,title})
-export const stations=name=>sounds('stations',{name})
-export const podcasts=name=>sounds('podcasts',{name})
-
 export const quality = () => sounds('quality')
 
 // Lavalink accepts out-of-range filter values on PATCH and only fails later, while the track starts.
@@ -100,7 +87,7 @@ export function sanitizeFilters(filters = {}) {
 export async function applyQuality(sessionId, guildId, mode) {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId) || !/^[0-9]{1,20}$/.test(guildId)) throw Error('Invalid player IDs')
   const filters = mode ? await preset(mode.toLowerCase().replaceAll(' ','')) : (await quality()).filters
-  const url = new URL('/v4/sessions/'+sessionId+'/players/'+guildId,process.env.LL_URL||'http://127.0.0.1:2333')
+  const url = new URL('/v4/sessions/'+sessionId+'/players/'+guildId,process.env.LL_URL||'http://127.0.0.1:25518')
   if (!process.env.LL_PASSWORD || (url.protocol!=='https:' && url.hostname!=='127.0.0.1')) throw Error('Check private node settings')
   const response = await fetch(url,{method:'PATCH',redirect:'error',signal:AbortSignal.timeout(8000),
     headers:{Authorization:process.env.LL_PASSWORD,'Content-Type':'application/json'},body:JSON.stringify({volume:100,filters:sanitizeFilters(filters)})})
