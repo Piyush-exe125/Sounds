@@ -28,7 +28,9 @@ public class CheckSpeed {
             m.registerSourceManager(gaana);
             for(String q:List.of("slow","repeat","repeat")){
                 long t=System.nanoTime();
-                var list=(AudioPlaylist)m.loadItemSync("ytmsearch:"+q);
+                var result=core.loadItem(m,new AudioReference("ytmsearch:"+q,null));
+                if(q.equals("slow")){if(result!=AudioReference.NO_TRACK||gaana.calls.get()!=0)throw new AssertionError("YT search leaked");continue;}
+                var list=(AudioPlaylist)result;
                 var track=(Recovery)list.getTracks().get(0);
                 System.out.println(q+" "+track.primary.getSourceManager().getSourceName()+" "+(System.nanoTime()-t)/1000000+"ms");
             }
@@ -43,7 +45,8 @@ public class CheckSpeed {
             m.registerSourceManager(new Delayed("gaana",1400));
             m.registerSourceManager(new Delayed("soundcloud",90));
             var player=m.createPlayer();
-            var track=new Recovery(core,new CheckPlayback.Song(youtube));
+            var song=new CheckPlayback.Song(youtube);
+            var track=new Recovery(core,song,song.getInfo());
             long start=System.nanoTime();
             player.playTrack(track);
             var frame=player.provide(5,java.util.concurrent.TimeUnit.SECONDS);

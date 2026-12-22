@@ -42,7 +42,7 @@ final class CheckPublic {
             var t=new Mirror(core,video.catalog(),info);
             var decoded=(Mirror)m.decodeTrackDetails(t.getInfo(),m.encodeTrackDetails(t));
             var selected=decoded.resolve();
-            if(selected==null||!"gaana".equals(selected.getSourceManager().getSourceName()))throw new AssertionError("match");
+            if(selected!=null)throw new AssertionError("legacy YouTube mirror");
         }finally{m.shutdown();}
         System.out.println("Public catalog IDs, codec, ISRC, preview rejection, oEmbed and alternate match passed");
     }

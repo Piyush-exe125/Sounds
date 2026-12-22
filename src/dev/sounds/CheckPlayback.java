@@ -61,7 +61,7 @@ final class CheckPlayback {
             if(!track.getIdentifier().equals("abcdefghijk"))throw new AssertionError("incorrect result");
             var player=manager.createPlayer();
             player.playTrack(track);
-            if(player.provide(4,java.util.concurrent.TimeUnit.SECONDS)==null)throw new AssertionError("no backup frame");
+            if(player.provide(4,java.util.concurrent.TimeUnit.SECONDS)!=null||core.retries.sum()!=0)throw new AssertionError("unexpected backup frame");
             player.destroy();
             var recovered=core.loadItem(manager,new AudioReference(link+"&list=RDabcdefghijk",null));
             if(!(recovered instanceof Recovery r)||!r.getIdentifier().equals("abcdefghijk")||core.mixSeeds.sum()!=1)
@@ -81,7 +81,7 @@ final class CheckPlayback {
                 var item=VideoLookup.load(core,manager,new AudioReference(url,null),canonical);
                 if(!(item instanceof AudioTrack t)||!"abcdefghijk".equals(t.getIdentifier()))throw new AssertionError(url);
             }
-            System.out.println("Video lookup failure -> exact second match -> backup audio passed, rejected wrong ID and preserved playlist failure");
+            System.out.println("Video lookup failure -> exact second match -> YouTube only passed, rejected wrong ID and preserved playlist failure");
         }finally{manager.shutdown();}
     }
     static void test()throws Exception{
@@ -103,6 +103,22 @@ final class CheckPlayback {
                 ||mix.getSelectedTrack()!=mix.getTracks().get(1))throw new AssertionError("Mix selection");
             var t=(Recovery)mix.getSelectedTrack();
             var decoded=(Recovery)m.decodeTrackDetails(t.getInfo(),m.encodeTrackDetails(t));
+            for(var direct:List.of(decoded,(Recovery)results.getTracks().get(0))){
+                try{
+                    direct.run(new Recovery.Attempt(){
+                        public boolean started(){return false;}
+                        public void play(InternalAudioTrack tr)throws Exception{
+                            if(!"youtube".equals(tr.getSourceManager().getSourceName()))throw new AssertionError("provider switch");
+                            throw new IOException("unavailable");
+                        }
+                    });
+                    throw new AssertionError("expected original playback error");
+                }catch(IOException expected){}
+                core.success("youtube",direct.getIdentifier());
+            }
+            if(core.retries.sum()!=0)throw new AssertionError("unexpected YouTube fallback");
+            // Catalog-origin requests still allow switching audio providers.
+            decoded=new Recovery(core,decoded.primary,decoded.getInfo());
             var names=new ArrayList<String>();
             decoded.run(new Recovery.Attempt(){
                 public boolean started(){return false;}

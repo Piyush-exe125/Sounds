@@ -80,7 +80,7 @@ final class CheckResume {
             };
             m.registerSourceManager(alternate);
             var player=m.createPlayer();
-            player.playTrack(new Recovery(core,primary));
+            player.playTrack(new Recovery(core,primary,primary.getInfo()));
             var first=player.provide(4,TimeUnit.SECONDS);
             ready.countDown();
             var next=player.provide(5,TimeUnit.SECONDS);

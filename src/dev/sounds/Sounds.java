@@ -88,7 +88,7 @@ public class Sounds implements AudioSourceManager {
                 youtubeIpFlags.increment();
                 cache.clear();fast.invalidate("youtube");
                 Mirror.log.warn("Sounds YouTube rejected {} different videos with login errors in {}s. Treating it as an IP or session block for {}s; "+
-                    "recovery providers go first. Check youtube oauth, poToken/visitorData or proxy settings.",IP_FLAG_VIDEOS,IP_FLAG_WINDOW_MS/1000,seconds);
+                    "explicit YouTube requests remain YouTube-only. Check youtube oauth, poToken/visitorData or proxy settings.",IP_FLAG_VIDEOS,IP_FLAG_WINDOW_MS/1000,seconds);
             }
             return;
         }
@@ -203,7 +203,7 @@ public class Sounds implements AudioSourceManager {
         boolean paused=cooling(engine);
         var order=new LinkedHashSet<String>();
         if(!paused)order.add(prefix);
-        if(engines.containsKey(prefix)){
+        if(engines.containsKey(prefix)&&!"youtube".equals(engine)){
             for(String alt:recovery)
                 if(!engines.get(alt).equals(engine)&&!cooling(engines.get(alt)))order.add(alt);
         }

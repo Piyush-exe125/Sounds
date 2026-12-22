@@ -88,8 +88,6 @@ final class VideoLookup {
                             }
                         }
                     }
-                    Mirror.log.info("Sounds recovered public video metadata via oEmbed, looking for alternate audio");
-                    return item;
                 }
             }
             Mirror.log.info("Sounds video lookup found no exact ID match");

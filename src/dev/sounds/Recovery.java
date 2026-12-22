@@ -11,6 +11,7 @@ final class Recovery extends DelegatedAudioTrack {
     final InternalAudioTrack primary;
 
     private final AudioTrackInfo originalInfo;
+    private boolean youtubeOnly(){return originalInfo==null&&"youtube".equals(primary.getSourceManager().getSourceName());}
     Recovery(Sounds core, InternalAudioTrack primary) {this(core,primary,null);}
     Recovery(Sounds core, InternalAudioTrack primary,AudioTrackInfo originalInfo) {
         super(primary.getInfo());
@@ -105,7 +106,7 @@ final class Recovery extends DelegatedAudioTrack {
                 }
                 try{
                     java.util.concurrent.Future<?> warm=null;
-                    if(core.autoRecovery&&core.stability.warm&&core.stability.retries>0&&core.fast.enabled&&
+                    if(!youtubeOnly()&&core.autoRecovery&&core.stability.warm&&core.stability.retries>0&&core.fast.enabled&&
                        core.fast.parallel&&!getInfo().isStream&&!started()&&"youtube".equals(track.getSourceManager().getSourceName())){
                         var wanted=originalInfo==null?getInfo():originalInfo;
                         warm=core.fast.warm(()->!started()&&!stopping(),()->{
@@ -153,7 +154,7 @@ final class Recovery extends DelegatedAudioTrack {
             tried.add(name);
             if(Thread.currentThread().isInterrupted())throw new InterruptedException();
             if(attempt.stopping())return;
-            if(reopened||n>0||core.stability.retries==0||!core.coolingTrack(first,primary.getIdentifier())){
+            if(youtubeOnly()||reopened||n>0||core.stability.retries==0||!core.coolingTrack(first,primary.getIdentifier())){
                 core.attempts.computeIfAbsent(name,k->new java.util.concurrent.atomic.LongAdder()).increment();
                 try{
                     attempt.play(current);
@@ -201,7 +202,7 @@ final class Recovery extends DelegatedAudioTrack {
                     if(original==null)original=e;
                 }
             }
-            if(n==core.stability.retries)break;
+            if(youtubeOnly()||n==core.stability.retries)break;
             var next=Backup.select(core,originalInfo==null?getInfo():originalInfo,tried,originalInfo!=null,resume);
             if(Thread.currentThread().isInterrupted()||attempt.stopping())throw new InterruptedException();
             if(next==null){

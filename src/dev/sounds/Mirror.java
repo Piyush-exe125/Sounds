@@ -87,13 +87,13 @@ final class Mirror extends DelegatedAudioTrack {
     }
     static final List<String> ORDER=List.of("ytsearch","ytmsearch","gnsearch","scsearch");
     InternalAudioTrack resolve(){
+        if(catalog.equals("youtube-public"))return null; // Legacy queued metadata cannot substitute audio.
         var info=getInfo();
         String query=query(info);
         var options=new ArrayList<String>();
         boolean jio=catalog.equals("jiosaavn");
         for(String prefix:jio?List.of("gnsearch","scsearch","ytmsearch","ytsearch"):ORDER){
             String engine=Sounds.engines.get(prefix);
-            if(catalog.equals("youtube-public")&&engine.equals("youtube"))continue;
             if(!core.cooling(engine))options.add(prefix);
         }
         if(!jio&&!core.cooling("jiosaavn")&&core.manager.getSourceManagers().stream().anyMatch(src->"jiosaavn".equals(src.getSourceName())))options.add("jssearch");
